@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embedded Vibe Testing"
+  short_description: "自定义嵌入式测试用例、设备配置与套件，生成回归计划并归档判定证据"
+  default_prompt: "用 $embedded-vibe-testing 列出可选的默认用例和套件，等我选好后生成测试计划。"
