@@ -42,4 +42,8 @@ python scripts/test_library.py plan /path/to/project/test-library.json --suite b
 
 `eligible` 表示用例和环境的测试层次一致，且环境具备所需能力。`blocked` 会指出层次或能力的差异。实际执行使用项目测试入口，按用例判据记录结果和对应的原始证据。
 
+## 测试产物与归档
+
+使用项目约定的产物根目录，默认在工程根目录使用 `.test-artifacts/`，并在工程的 `.gitignore` 中加入 `/.test-artifacts/`。本轮计划、逐项结果、原始数据、波形和完整报告放在同一个实验目录。用例库可随项目版本管理，正式验收或发布摘要可按需放在 `docs/test-reports/`。详见[目录结构与三项 Skill 的交接约定](references/library-format.md#产物目录与交接)。
+
 完整流程见 [Skill 入口](SKILL.md)。字段、命令参数和记录格式见 [用例库和运行记录格式](references/library-format.md)。

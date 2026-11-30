@@ -46,6 +46,34 @@ python <skill目录>/scripts/test_library.py plan <项目用例库.json> --suite
 
 将所需模板复制到项目库后，按实际环境声明能力和执行入口。按用例补齐输入、观察窗口、阈值及单位。产品功能、接口和专用工况由项目用例定义。
 
+## 产物目录与交接
+
+项目已有明确目录约定时沿用。默认把用例库放在 `tests/vibe/`，把运行产物放在工程内的 `.test-artifacts/`。使用 Git 的工程在 `.gitignore` 加入 `/.test-artifacts/`。生成计划时明确工程根目录、用例库路径、本轮实验 ID 和实验目录绝对路径。执行前核对实际产物路径和适用的忽略规则。
+
+```text
+<工程根目录>/
+├── tests/vibe/test-library.json
+├── .test-artifacts/
+│   ├── work/<任务ID>/
+│   └── experiments/<实验ID>/
+│       ├── experiment.yaml
+│       ├── plan.json
+│       ├── results.json
+│       ├── raw/<用例ID>/
+│       ├── waveforms/
+│       ├── images/
+│       └── report.md
+└── docs/test-reports/
+```
+
+`work/` 存放临时脚本和转换文件。`raw/` 存放原始采集、日志和仪器导出文件。波形及示波器截图放在 `waveforms/`，照片与其他截图放在 `images/`。实验 ID 可用 `EXP-YYYYMMDD-NNN`，复测使用新 ID。按实际产物创建子目录，量化分析和故障分诊有结果时可分别保存为 `metrics.json` 和 `triage.json`。
+
+1. `embedded-vibe-testing` 按项目用例库选用例、校验环境并保存 `plan.json`。在 `experiment.yaml` 记录 `experiment_id`、实际版本、环境、`verification_level` 和 `remaining_validation`。实板记录对应的 `firmware_commit` 和板卡信息。
+2. 实板的探针操作和采集可交给 `embedded-probe-debug`，Host 和仿真由项目运行器执行。执行环节接收同一实验目录，只在获授权的范围内运行。按用例 ID 保存原始证据，注明采样条件、通道和单位。`embedded-vibe-testing` 按用例的通过判据汇总 `results.json`，证据路径相对于实验目录。
+3. `embedded-engineering-docs` 读取该实验的元数据、结果和证据，输出 `report.md`。报告写明实验 ID、对应版本及验证层次，用相对路径引用本轮图片和数据。使用文档校验脚本的 `--evidence-dir` 参数指向同一实验目录。
+
+可持续维护的用例和测试代码按项目规则纳入 Git。正式验收或发布需要版本记录时，可在 `docs/test-reports/` 留存摘要，记录结论、固件版本、实验 ID 和共享归档地址。日常采集的空间预算和保留周期由项目设定。需要长期追溯的轮次按项目约定归档整个实验目录，以保留相对引用。
+
 ## 运行记录
 
 记录运行 ID、套件和设备配置 ID、测试层次、参与的用例库版本、实际软件基线和执行日期。实板记录关联板卡身份、固件摘要及使用的台架配置。每项结果记录用例 ID、状态、实际观察、判据及原始证据路径。使用 `pass`、`fail`、`blocked`、`not_run` 表示通过、失败、前置条件阻塞和未运行。失败和阻塞注明原因及恢复结果。
