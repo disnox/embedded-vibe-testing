@@ -6,6 +6,11 @@ from pathlib import Path
 import re
 import sys
 
+if __package__:
+    from .plan_contract import check_interop
+else:
+    from plan_contract import check_interop
+
 
 BUILTIN_LIBRARY = Path(__file__).resolve().parents[1] / "assets" / "test-library.json"
 LEVELS = ("host", "simulation", "board")
@@ -104,6 +109,7 @@ def main():
     selection.add_argument("--suite", help="select a suite with its configured profile")
     selection.add_argument("--case", dest="case_ids", action="append", help="select one or more cases with --profile")
     plan_command.add_argument("--profile", help="profile for a case selection")
+    plan_command.add_argument("--interop", action="store_true", help="require v1 observation declarations on selected cases")
     args = parser.parse_args()
     if args.action == "plan":
         if args.case_ids and args.profile is None:
@@ -120,6 +126,8 @@ def main():
                       for key in ("profiles", "cases", "suites")}
         else:
             result = plan(data, args.suite, profile_id=args.profile, case_ids=args.case_ids)
+            if args.interop:
+                check_interop(result)
             exit_code = int(any(case["status"] == "blocked" for case in result["cases"]))
     except (OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
