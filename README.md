@@ -4,6 +4,8 @@
 
 ## 快速上手
 
+已有修改前后的波形比较结果时，按[复测判据](references/regression.md)运行 `python -B scripts/regress.py TRIAL`，逐项检查改善目标和不得退化的指标。
+
 将仓库克隆到客户端的个人 Skill 目录下，保留 `embedded-vibe-testing` 目录名和仓库中的相对路径。启用后，可以在对话中按编号、标题或 ID 选择一个用例、多个用例或整套。
 
 > 用 $embedded-vibe-testing 列出默认用例。为 `host-smoke` 和实板的 `boot-status` 分别生成测试计划。
