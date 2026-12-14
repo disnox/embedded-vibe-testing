@@ -1,7 +1,7 @@
 {
   "spec": "embedded-skill-specs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "role": "testing",
-  "reads": ["coverage", "task"],
-  "writes": ["experiment", "plan", "results"]
+  "reads": ["coverage", "analysis", "findings"],
+  "writes": ["experiment", "plan", "checkpoint", "results", "matrix"]
 }

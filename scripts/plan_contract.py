@@ -1,20 +1,35 @@
-"""Optional v1 preflight. Never assigns observations on the project's behalf."""
-import math
+"""v2 plan contract preflight. Never invents observations or thresholds on the project's behalf."""
+
+from __future__ import annotations
+
+if __package__:
+    from . import contract_v2 as c
+else:
+    import contract_v2 as c
 
 
-def check_interop(plan):
-    for case in plan['cases']:
-        name = case['case_id']
-        spec = case['definition']
-        for field in ('observations', 'expected'):
+def check_plan_contract(plan: dict) -> None:
+    c.require(type(plan.get("version")) is int and plan["version"] == c.SCHEMA_VERSION, "plan requires version 2")
+    for case in plan["cases"]:
+        name = case["case_id"]
+        spec = case["definition"]
+        for field in ("observations", "expected"):
             values = spec.get(field)
-            if not (isinstance(values, list) and values and
-                    all(isinstance(x, str) and x.strip() for x in values) and len(set(values)) == len(values)):
-                raise ValueError(f'{name}: declare distinct, nonempty {field} for v1')
-        if 'clock' in spec and not (isinstance(spec['clock'], str) and spec['clock'].strip()):
-            raise ValueError(f'{name}: invalid clock')
-        if 'window_s' in spec:
-            pair = spec['window_s']
-            if not (isinstance(pair, list) and len(pair) == 2 and
-                    all(type(x) in (float, int) and -math.inf < x < math.inf for x in pair) and pair[0] < pair[1]):
-                raise ValueError(f'{name}: window_s must have increasing finite bounds in seconds')
+            c.require(
+                isinstance(values, list)
+                and bool(values)
+                and all(c.is_text(x) for x in values)
+                and len(set(values)) == len(values),
+                f"{name}: declare distinct, non-empty {field} for v2",
+            )
+        if "clock" in spec:
+            c.require(c.is_text(spec["clock"]), f"{name}: invalid clock")
+        if "window_s" in spec:
+            c.check_window(spec["window_s"])
+        if "criteria" in spec:
+            c.require(isinstance(spec["criteria"], list), f"{name}: criteria must be a list")
+            seen = set()
+            for rule in spec["criteria"]:
+                c.require(isinstance(rule, dict) and c.is_text(rule.get("id")), f"{name}: criterion missing id")
+                c.require(rule["id"] not in seen, f"{name}: duplicate criterion id {rule['id']!r}")
+                seen.add(rule["id"])

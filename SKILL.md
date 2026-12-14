@@ -1,42 +1,35 @@
 ---
 name: embedded-vibe-testing
-description: 选择预置用例，或自定义和维护嵌入式测试用例、设备配置及回归套件。适用于新增或修改测试步骤与通过判据、整理用例库、生成 Host、仿真或实板测试计划、核对覆盖范围，以及按用例归档执行结果和证据。
+description: 从嵌入式需求自动设计测试方案与追溯矩阵，维护 v2 用例库，按环境能力跨层规划，组织受控执行并留存证据与清理回执，联动 Debug 与 Signal Analysis 完成泛化判定、异常复测链、断点续跑及多版本回归验收。
 ---
 
-# 通用嵌入式测试用例管理
+# 通用嵌入式测试工程与质量验证（v2）
 
-Skill 管理用例定义、环境能力、套件顺序和执行记录。各项目提供实际的测试入口、设备配置、激励和判据。
+本 Skill 管理需求到用例的映射、测试库维护、环境能力匹配、受控执行生命周期、泛化判定、异常复测链、断点续跑与多版本回归矩阵。各项目提供受控适配器命令、板卡配置、激励和物理判据。
 
-需要交接结构化结果时读取[公共约定](references/interop.md)。需要设计新方法、安排复测或增加运行器时读取[测试扩展边界](references/extensions.md)。普通用例选择可直接执行下列步骤。
+跨 Skill 交接读取[统一交接约定](references/interop.md)，扩展测试方法与运行器读取[测试扩展边界](references/extensions.md)，多轮波形回归判据见[复测判据](references/regression.md)，库格式与目录树见[用例库格式](references/library-format.md)。
 
-## 选择用例
+## 核心入口速查
 
-收到 `embedded-trial-v1` 目录或需要按多轮测量验证修复时，先读[复测判据](references/regression.md)。核对工况、单位、上下限和证据，再给出通过、未通过或证据不足的结论。
-
-- 使用 `list` 查看 [预置用例库](assets/test-library.json) 或项目用例库。供用户挑选时，在所需测试层次下展示有编号的用例和套件，附上 ID、标题和会改变设备状态的操作。接受编号、标题或 ID，支持单项、多项和整套选择。
-- 用 `plan --case ... --profile ...` 按所选顺序生成计划，或用 `plan --suite ...` 规划整套。跨层选择时为每个测试层次生成计划。预置环境配置用于预览，实际执行使用经核对的项目配置和判据。命令见 [使用方式](references/library-format.md#使用方式)。
-
-## 建立和维护用例库
-
-1. 先读项目的测试和工作区约定，找到已有用例、执行入口及结果目录。沿用现有 ID、目录和运行器。缺少用例库时，可复制预置用例库到项目约定位置。默认位置见下文。
-2. 明确测试层次和目标设备。设备配置声明可用的能力，用例声明必需能力。每个用例记录前置状态、参数及单位、操作步骤、可观测的通过判据、证据和恢复步骤。将当前实现能否通过与判据本身分开核对。新增用例分配稳定 ID，删除或改名时同步套件引用。具体字段见 [用例库和运行记录格式](references/library-format.md)。
-3. 为冒烟、回归或专项测试选用例并排顺序。显式安排会改变状态的准备和恢复步骤。用 `validate` 检查结构与引用，再用 `plan` 检查所选用例与设备配置的匹配。
-
-## 测试文件目录
-
-优先沿用项目已有的目录约定。没有约定时，按以下路径存放，路径均相对于工程根目录。
-
-| 路径 | 存放内容 | Git 管理 |
+| 工程目标 | 脚本与命令 | 关键保障 |
 | --- | --- | --- |
-| `tests/vibe/test-library.json` | 项目用例、设备配置和套件 | 随项目版本管理 |
-| `.test-artifacts/work/<任务ID>/` | 临时脚本和转换文件 | 默认忽略 |
-| `.test-artifacts/experiments/<实验ID>/` | 本轮计划、结果、原始数据、波形、图片和完整报告 | 默认忽略 |
+| 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |
+| 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py validate\|list\|plan\|split-plan\|match-profile\|add-case\|remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |
+| 受控执行用例、留存回执与自动交接 Debug/Analysis | `python -B scripts/runner.py EXP_DIR --adapters adapters.json` | 仅执行 `adapters` 显式注册命令；失败/超时必跑 `cleanup` 并记录回执；写出 `handoff/*_request.json` 与 v2 `results.json` |
+| 评估多轮波形回归或泛化判据 | `python -B scripts/regress.py EXP_DIR` / `evaluate.py` | 覆盖标量、JSON 字段（丢帧/抖动）、覆盖门禁、日志正则/退出码；消费 `findings.json` 输出补采建议 |
+| 断点续跑与异常复测链 | `python -B scripts/session.py resume\|retest\|chain` | 基线漂移或存在未知终态硬件操作时拒绝续跑；复测新建 `retest_of` 目录并永久保留首轮失败/证据不足记录 |
+| 多版本回归矩阵与验收门禁 | `python -B scripts/matrix.py EXP1 EXP2 ... --md matrix.md` | 按 `(level, conditions)` 严格分组禁止混比；识别退化、Flaky 用例与需求覆盖率；先验签再汇总 |
+
+## 测试目录约定
+
+| 路径（相对工程根） | 存放内容 | Git 管理 |
+| --- | --- | --- |
+| `tests/vibe/test-library.json` | 项目 v2 用例、设备配置和套件 | 随项目版本管理 |
+| `.test-artifacts/experiments/<实验ID>/` | `experiment.json`、`plan.json`、`checkpoint.json`、`raw/`、`analysis/`、`results.json`、`report.md` | 默认忽略 |
 | `docs/test-reports/` | 正式验收或发布摘要 | 按需提交 |
 
-使用默认目录的 Git 工程在工程根目录的 `.gitignore` 中加入 `/.test-artifacts/`。完整目录树和证据交接见[产物目录与交接](references/library-format.md#产物目录与交接)。
+## 红线
 
-## 组织执行和证据
-
-- 生成计划时确定工程根目录、项目用例库和本轮实验目录。使用 Git 的工程在执行前核对实际产物路径的忽略规则。向执行和报告环节传入同一个实验 ID 和实验目录绝对路径。
-- 生成计划后，依据用户请求和项目规则决定执行范围。实板执行前，核对实际固件、板卡、连接、工况和用例前置状态。按计划使用项目的 Host 测试、仿真入口或实板工具。探针操作、原始数据与波形采集可交给 `embedded-probe-debug`。
-- 为每次执行保留独立运行记录。逐项保存实际观察、判定和证据路径。区分通过、失败、前置条件阻塞和未运行。复测沿用用例 ID，并分配新的实验 ID。为报告准备本轮的结果与证据，可用 `embedded-engineering-docs` 编排。
+- 不将覆盖不全、采集断流、工况变化或指标缺失判为 `pass`，一律判为 `inconclusive` 并按预算复测或交 Debug 补采。
+- 复测绝不覆盖首轮失败目录；多版本统计绝不混用不同验证层次或不同工况。
+- 不执行未在项目适配器中显式授权的命令，未知终态硬件操作必须人工核实后再续跑。

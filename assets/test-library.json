@@ -1,14 +1,15 @@
 {
+  "version": 2,
   "profiles": {
     "host-test": {
       "title": "具备项目测试运行器的 Host 环境",
       "level": "host",
-      "capabilities": ["run-host-tests"]
+      "capabilities": ["run-host-tests", "offline-replay"]
     },
     "simulation-runner": {
       "title": "具备项目场景执行入口的仿真环境",
       "level": "simulation",
-      "capabilities": ["run-simulation"]
+      "capabilities": ["run-simulation", "sequence-analysis"]
     },
     "bench-status": {
       "title": "目标状态读取台架",
@@ -16,9 +17,16 @@
       "capabilities": ["read-status", "read-build-id"]
     },
     "bench-regression": {
-      "title": "支持遥测、参数回读和受控重启的台架",
+      "title": "支持遥测、串口录制、参数回读和受控重启的台架",
       "level": "board",
-      "capabilities": ["read-status", "read-build-id", "read-telemetry", "read-parameters", "controlled-restart"]
+      "capabilities": [
+        "read-status",
+        "read-build-id",
+        "read-telemetry",
+        "read-parameters",
+        "controlled-restart",
+        "serial-record"
+      ]
     }
   },
   "cases": {
@@ -26,6 +34,7 @@
       "title": "核心模块单元测试冒烟",
       "level": "host",
       "requires": ["run-host-tests"],
+      "requirements": ["REQ-UNIT-CORE"],
       "observations": ["executed-tests", "unit-results"],
       "preconditions": ["已确定 Host 测试入口及至少一个必须执行的核心单元测试。"],
       "steps": ["使用项目现有测试运行器执行所选用例，核对实际执行清单和结果。"],
@@ -37,6 +46,7 @@
       "title": "验证仿真场景的输入响应",
       "level": "simulation",
       "requires": ["run-simulation"],
+      "requirements": ["REQ-SIM-RESP"],
       "observations": ["stimulus", "simulated-response"],
       "preconditions": ["已确认仿真模型或固件版本，以及场景初始状态、输入、预期响应和观察窗口。"],
       "steps": ["从约定初始状态运行场景，施加指定输入并记录状态或输出变化。"],
@@ -44,10 +54,24 @@
       "evidence": ["场景配置与版本、输入记录、输出日志或轨迹及判定结果。"],
       "cleanup": ["结束本次仿真会话。"]
     },
+    "frame-stream-continuity": {
+      "title": "通信帧序号连续性与抖动验证",
+      "level": "simulation",
+      "requires": ["run-simulation", "sequence-analysis"],
+      "requirements": ["REQ-COMM-ZERO-DROP", "REQ-COMM-JITTER"],
+      "observations": ["frame-sequence", "frame-timestamps", "device-drop-counter"],
+      "clock": "device-tick",
+      "preconditions": ["已锁定帧率、观察时长、序号回绕模数及板端丢帧计数器来源。"],
+      "steps": ["在固定负载下连续采集帧流，运行离线帧序与时基分析，区分板端真丢帧与主机采集缺口。"],
+      "expected": ["覆盖完整，dropped_frames == 0 且最大帧间隔抖动不超过约定上限。"],
+      "evidence": ["原始帧流 CSV、帧序分析 JSON 与覆盖检查结果。"],
+      "cleanup": ["关闭采集会话并保存原始记录。"]
+    },
     "boot-status": {
       "title": "启动后状态回读",
       "level": "board",
       "requires": ["read-status"],
+      "requirements": ["REQ-BOOT-HEALTH"],
       "observations": ["boot-state"],
       "preconditions": ["目标板已按项目规定的条件启动。已确认启动判据、状态字段和观察窗口。"],
       "steps": ["通过项目的只读入口读取状态，按约定的观察窗口核对启动判据。"],
@@ -59,6 +83,7 @@
       "title": "回读目标固件版本",
       "level": "board",
       "requires": ["read-build-id"],
+      "requirements": ["REQ-BUILD-IDENTITY"],
       "observations": ["build-id"],
       "preconditions": ["已取得本轮构建清单中的预期版本。"],
       "steps": ["通过项目的只读入口读取目标固件版本，并与构建清单比较。"],
@@ -70,6 +95,7 @@
       "title": "确认遥测持续更新",
       "level": "board",
       "requires": ["read-telemetry"],
+      "requirements": ["REQ-TELEMETRY-LIVE"],
       "observations": ["source-progress", "channel-values"],
       "preconditions": ["目标处于项目约定的观察状态。已确认通道、单位、采样窗口、最少有效样本数和正常范围。"],
       "steps": ["从项目定义的只读入口采集样本，保留源端时间戳或帧序号。按约定窗口检查更新情况和通道读数。"],
@@ -81,9 +107,16 @@
       "title": "受控重启后检查参数保持",
       "level": "board",
       "requires": ["read-parameters", "controlled-restart"],
+      "requirements": ["REQ-PARAM-PERSIST"],
       "observations": ["parameters-before", "restart-confirmation", "parameters-after"],
-      "preconditions": ["待检查参数已按项目流程写入持久存储。已确认参数清单、单位、预期值、允许偏差和重启方法。", "目标处于项目允许重启的工况，已确认重启期间和启动后的输出约束。"],
-      "steps": ["读取指定参数作为重启前基线，核对预期值。", "使用约定方式重启并用启动记录确认重启发生，待目标就绪后重新读取同一组参数。"],
+      "preconditions": [
+        "待检查参数已按项目流程写入持久存储。已确认参数清单、单位、预期值、允许偏差和重启方法。",
+        "目标处于项目允许重启的工况，已确认重启期间和启动后的输出约束。"
+      ],
+      "steps": [
+        "读取指定参数作为重启前基线，核对预期值。",
+        "使用约定方式重启并用启动记录确认重启发生，待目标就绪后重新读取同一组参数。"
+      ],
       "expected": ["重启已确认。前后读数符合预期值，两次读数的偏差不超过约定范围。"],
       "evidence": ["重启前后的带单位参数快照、启动记录和逐项比较结果。"],
       "cleanup": ["确认目标回到项目约定的恢复状态。"]
@@ -98,7 +131,7 @@
     "simulation-smoke": {
       "title": "仿真场景冒烟",
       "profile": "simulation-runner",
-      "cases": ["simulation-input-response"]
+      "cases": ["simulation-input-response", "frame-stream-continuity"]
     },
     "board-smoke": {
       "title": "板级冒烟",

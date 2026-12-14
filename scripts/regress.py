@@ -1,75 +1,86 @@
-"""Evaluate all primary and guardrail criteria without treating missing data as a pass."""
+"""Evaluate v2 regression experiments, consume Debug findings, and emit unified v2 results.json."""
+
+from __future__ import annotations
+
 import argparse
 from pathlib import Path
 import sys
 
 if __package__:
-    from . import trial_io as t
+    from . import contract_v2 as c, evaluate as ev
 else:
-    import trial_io as t
+    import contract_v2 as c
+    import evaluate as ev
 
 
-def assess(pair, rule):
-    group, key = rule['metric']
-    field = rule['field']
-    low, high = rule.get('min'),rule.get('max')
-    t.require(isinstance(rule['id'],str) and rule['id'].strip() and field in ('after','delta','relative_pct')
-              and (low is not None or high is not None) and all(v is None or t.number(v) for v in (low,high))
-              and (low is None or high is None or low<=high), 'invalid threshold or criterion')
-    result = dict(id=rule['id'],status='inconclusive',criterion=rule)
-    if not pair['comparable']:
-        return dict(result,reason=pair['reason'])
-    item = pair['metrics'].get(group,{}).get(key,{})
-    value = item.get(field)
-    if not t.number(value):
-        return dict(result,reason='missing measurement or undefined relative change')
-    if group in pair['candidate']['units']:
-        unit = pair['candidate']['units'][group]
-    elif group.startswith('measure.') and key.endswith('_s'):
-        unit = 's'
-    elif group.startswith('measure.') and key.endswith('_pct'):
-        unit = '%'
-    elif group.startswith('measure.') and key.endswith('_hz'):
-        unit = 'Hz'
-    elif group=='measure.tracking' and key not in ('samples','count'):
-        unit = rule.get('signal') and pair['candidate']['units'].get(rule['signal'])
-    else:
-        unit = None
-    if field=='relative_pct':
-        unit = '%'
-    if not unit or unit!=rule['unit']:
-        return dict(result,reason='unconfirmed measurement unit')
-    accepted = (low is None or low<=value) and (high is None or value<=high)
-    return dict(result,value=value,status='pass' if accepted else 'fail')
+def assess(pair: dict, rule: dict) -> dict:
+    return ev.assess_metric(pair, rule)
 
 
-def aggregate(statuses):
-    if 'fail' in statuses:
-        return 'fail'
-    return 'pass' if statuses and all(v=='pass' for v in statuses) else 'inconclusive'
+def aggregate(statuses) -> str:
+    return c.aggregate_verdict(statuses)
 
 
-def regress(root):
-    spec,evidence = t.check(root,'debug')
-    cases = spec['criteria']
-    t.require(0<len(cases)==len({r['id'] for r in cases}), 'empty or duplicate criteria')
-    comparison = t.load(root/'analysis/comparisons.json')
+def regress(root: Path) -> dict:
+    root = Path(root).resolve(strict=True)
+    spec, evidence = c.verify_regression(root, through="debug")
+    criteria = spec["criteria"]
+    c.require(0 < len(criteria) == len({r["id"] for r in criteria}), "empty or duplicate criteria")
+    comparison = c.load_json(root / "analysis/comparisons.json")
+    findings = c.load_json(root / "findings.json")
+    advice = ev.extract_recapture_advice(findings)
+
     runs = []
-    for i,pair in enumerate(comparison['results'],1):
-        results = [assess(pair,r) for r in cases]
-        runs.append(dict(run=i,criteria=results,verdict=aggregate([r['status'] for r in results])))
-    return dict(experiment_id=spec['experiment_id'],environment=spec['environment'],evidence=evidence,
-                runs=runs,verdict=aggregate([r['verdict'] for r in runs]))
+    cases = []
+    comp_sha = evidence["analysis/comparisons.json"]
+    for i, pair in enumerate(comparison["results"], 1):
+        results = [assess(pair, r) for r in criteria]
+        run_verdict = aggregate(r["status"] for r in results)
+        build = spec["comparison"]["runs"][i]["build"]
+        runs.append(dict(run=i, build=build, criteria=results, verdict=run_verdict))
+        for item in results:
+            case_id = f"run-{i}-{item['id']}"
+            case_entry = {
+                "case_id": case_id,
+                "status": item["status"],
+                "criteria": [item],
+                "evidence": [
+                    {
+                        "path": "analysis/comparisons.json",
+                        "sha256": comp_sha,
+                        "observations": [f"regression.{item['id']}"],
+                    }
+                ],
+            }
+            if item["status"] in ("pass", "fail"):
+                case_entry["actual"] = f"{item['id']}={item['value']} {item['criterion']['unit']}"
+            if item["status"] != "pass":
+                case_entry["reason"] = item.get("reason") or f"{item['id']} exceeded threshold"
+                if advice:
+                    case_entry["recapture_advice"] = advice
+            cases.append(case_entry)
+
+    verdict = aggregate(r["verdict"] for r in runs)
+    return {
+        "version": c.SCHEMA_VERSION,
+        "experiment_id": spec["experiment_id"],
+        "profile_id": "regression",
+        "level": spec["level"],
+        "verdict": verdict,
+        "evidence": evidence,
+        "runs": runs,
+        "cases": cases,
+    }
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('trial',type=Path)
+    cli.add_argument("experiment", type=Path)
     a = cli.parse_args()
     try:
-        verdict = regress(a.trial)
-        t.save(a.trial/'regression.json',verdict)
-        print(verdict['verdict'])
-        sys.exit(0 if verdict['verdict']=='pass' else 1)
-    except (OSError,KeyError,ValueError,TypeError) as exc:
+        verdict = regress(a.experiment)
+        c.save_json(a.experiment / "results.json", verdict)
+        print(verdict["verdict"])
+        sys.exit(0 if verdict["verdict"] == "pass" else 1)
+    except (OSError, KeyError, ValueError, TypeError) as exc:
         cli.error(str(exc))
