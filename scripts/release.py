@@ -8,10 +8,11 @@ import re
 import sys
 
 if __package__:
-    from . import contract_v2 as c, evaluate, test_library as lib
+    from . import contract_v2 as c, evaluate, plan_contract, test_library as lib
 else:
     import contract_v2 as c
     import evaluate
+    import plan_contract
     import test_library as lib
 
 
@@ -123,6 +124,8 @@ def audit(scope: dict, library: dict, directories=()) -> dict:
                 if not case:
                     gaps.append('missing case')
                 else:
+                    if plan_contract.pending_template(case):
+                        gaps.append('pending template: ' + ', '.join(case.get('pending_bindings', [])))
                     if rid not in case.get('requirements', []):
                         gaps.append('missing requirement binding')
                     if case['level'] != scope['targets'][name]['level']:

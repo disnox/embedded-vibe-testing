@@ -1,4 +1,4 @@
 interface:
   display_name: "Embedded Vibe Testing"
-  short_description: "自定义嵌入式测试用例、设备配置与套件，生成回归计划并归档判定证据"
-  default_prompt: "用 $embedded-vibe-testing 从项目应用入口和历史缺陷盘点功能，核对用例、候选版本与证据，列出优先补测项及发布阻塞原因。"
+  short_description: "组合嵌入式通用与领域用例包，检查测试缺口与候选版本证据"
+  default_prompt: "用 $embedded-vibe-testing 从项目应用入口和历史缺陷盘点功能，选择通用及适用的领域用例，列出待确认参数、优先补测项和发布阻塞原因。"

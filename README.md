@@ -2,6 +2,23 @@
 
 通用嵌入式测试工程与质量验证 Skill（遵循 `embedded-skill-specs 2.0.0` / `embedded-exp-v2`）。
 
+## 仓内用例包
+
+按项目实际功能从下表选取，可组合多个包。原有 [基础冒烟与回归库](assets/test-library.json) 的套件和命令保持可用。扩充方法和完整示例见[用例包指南](references/case-packs.md)。
+
+| 包 | 场景示例 |
+|---|---|
+| [common](assets/case-packs/common.json) | 数值边界、状态迁移、计数器回绕、资源回收、持久化中断、多故障恢复 |
+| [motor](assets/case-packs/motor.json) | 目标分区、连续换向、限速更新 |
+| [power](assets/case-packs/power.json) | 软启动、负载阶跃、欠压迟滞 |
+| [iot](assets/case-packs/iot.json) | 断网重连、离线缓存、升级中断 |
+| [protocol](assets/case-packs/protocol.json) | 分段与合帧、字段端点、乱序应答 |
+
+```sh
+python -B -X utf8 scripts/case_packs.py list --pack common
+python -B -X utf8 scripts/case_packs.py compose --pack common --pack power --pack protocol --out draft.json
+```
+
 ## 能力总览
 
 - **需求派生与库维护**（`scripts/design.py`、`scripts/test_library.py`）：需求到用例自动复用与草案生成、未决阈值/工况拦截、用例库 CRUD 孤儿引用保护、跨层（Host/Simulation/Board）自动拆计划与环境能力匹配。

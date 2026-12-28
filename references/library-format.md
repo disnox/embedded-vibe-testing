@@ -23,7 +23,7 @@
 
 ## 使用方式
 
-省略用例库路径时使用 [预置库](../assets/test-library.json)。
+省略用例库路径时使用 [预置库](../assets/test-library.json)。需要跨项目复用的场景见[用例包指南](case-packs.md)。从包导入的用例保留 `template_source`，未确认参数写在 `pending_bindings` 中。`plan` 产生的 `draft_cases` 非空时退出 1，项目完成绑定后重新规划。
 
 | 测试层次 | 默认套件 | 内容 |
 | --- | --- | --- |

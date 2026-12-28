@@ -16,10 +16,11 @@ import sys
 import time
 
 if __package__:
-    from . import contract_v2 as c, evaluate as ev
+    from . import contract_v2 as c, evaluate as ev, plan_contract
 else:
     import contract_v2 as c
     import evaluate as ev
+    import plan_contract
 
 
 def _format_cmd(template: list[str], context: dict[str, str]) -> list[str]:
@@ -379,7 +380,8 @@ def run_experiment(
     work_cwd = Path(cwd).resolve() if cwd else root
     exp = c.check_experiment_meta(c.load_json(c.local_file(root, "experiment.json")))
     plan = c.load_json(c.local_file(root, "plan.json"))
-    c.require(not plan.get("unresolved_parameters") and not plan.get("draft_cases"),
+    c.require(not plan.get("unresolved_parameters") and not plan.get("draft_cases")
+              and not any(plan_contract.pending_template(entry['definition']) for entry in plan['cases']),
               "resolve parameters and promote draft cases before execution")
     selected = {rid for entry in plan["cases"] for rid in entry["definition"].get("requirements", [])}
     for req in plan.get("requirements", []):

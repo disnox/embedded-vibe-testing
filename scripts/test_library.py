@@ -49,6 +49,8 @@ def validate_data(data: dict) -> dict:
                     _check_list(item.get(field), f"{label}.{field}", nonempty=field in ("steps", "expected", "evidence"))
                 if "requirements" in item:
                     c.unique_strings(item["requirements"], f"{label}.requirements")
+                if "pending_bindings" in item:
+                    c.unique_strings(item["pending_bindings"], f"{label}.pending_bindings")
                 if "log_observations" in item:
                     c.require(c.unique_strings(item["log_observations"], label) <= set(item["observations"]),
                               f"{label}: undeclared log observations")
@@ -134,6 +136,9 @@ def plan(data: dict, suite_id: str | None = None, *, profile_id: str | None = No
         "profile": profile,
         "cases": entries,
     }
+    drafts = [entry['case_id'] for entry in entries if plan_contract.pending_template(entry['definition'])]
+    if drafts:
+        result['draft_cases'] = drafts
     plan_contract.check_plan_contract(result)
     return result
 
@@ -294,7 +299,7 @@ def main(argv=None) -> int:
             result = plan(data, args.suite, profile_id=args.profile, case_ids=args.case_ids)
             if args.out:
                 c.save_json(args.out, result, overwrite=True)
-            exit_code = int(any(case["status"] == "blocked" for case in result["cases"]))
+            exit_code = int(bool(result.get('draft_cases')) or any(case["status"] == "blocked" for case in result["cases"]))
         elif args.action == "split-plan":
             avail = {x.strip() for x in args.capabilities.split(",") if x.strip()} if args.capabilities is not None else None
             result = plan_split_layers(data, args.case_ids, available_capabilities=avail)
@@ -302,7 +307,8 @@ def main(argv=None) -> int:
                 args.out_dir.mkdir(parents=True, exist_ok=True)
                 for lvl, pl in result.items():
                     c.save_json(args.out_dir / f"plan-{lvl}.json", pl, overwrite=True)
-            exit_code = int(any(cs["status"] == "blocked" for pl in result.values() for cs in pl["cases"]))
+            exit_code = int(any(pl.get('draft_cases') or any(cs["status"] == "blocked" for cs in pl['cases'])
+                                for pl in result.values()))
         elif args.action == "match-profile":
             avail = {x.strip() for x in args.capabilities.split(",") if x.strip()}
             result = match_profiles(data, args.level, avail)

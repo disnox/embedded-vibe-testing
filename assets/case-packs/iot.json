@@ -1,0 +1,114 @@
+{
+  "id": "iot",
+  "title": "物联网终端",
+  "revision": 1,
+  "cases": {
+    "iot-reconnect": {
+      "title": "断网重连与会话恢复",
+      "area": "连接管理",
+      "level": "simulation",
+      "applies_to": "存在自动重连与订阅的终端",
+      "pending_bindings": [
+        "退避与上限",
+        "会话保留策略",
+        "重订阅条件"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "attempt-times",
+        "session-state",
+        "subscriptions",
+        "delivery"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "建立会话后模拟链路中断和服务持续不可达",
+        "恢复链路，分别返回会话保留与会话丢失，再下发测试消息"
+      ],
+      "expected": [
+        "重试间隔符合策略，无重复订阅副作用，两种会话均恢复收发。"
+      ],
+      "evidence": [
+        "虚拟时钟、连接事件、订阅和消息投递记录。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "iot-offline-buffer": {
+      "title": "离线缓存满与重连补发",
+      "area": "消息可靠性",
+      "level": "simulation",
+      "applies_to": "有离线队列或断点补发",
+      "pending_bindings": [
+        "容量",
+        "淘汰顺序",
+        "投递与去重约定"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "produced-ids",
+        "dropped-ids",
+        "delivered-ids"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "离线生成带单调编号的消息直至超过容量",
+        "恢复连接后在补发中再次断开，最后恢复并对账"
+      ],
+      "expected": [
+        "符合保留规则的消息全部可追踪，丢弃有记录，重复投递符合约定。"
+      ],
+      "evidence": [
+        "生成、淘汰、确认和接收端消息标识。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "iot-update-resume": {
+      "title": "升级中断后的启动选择",
+      "area": "远程升级",
+      "level": "simulation",
+      "applies_to": "支持远程升级及回退的终端",
+      "pending_bindings": [
+        "升级状态机",
+        "有效镜像条件",
+        "回退和重试预算"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "update-phase",
+        "boot-slot",
+        "build-id",
+        "attempts"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "在隔离模型的下载、写入、待确认启动阶段分别中断",
+        "模拟下一次启动与首次自检失败，然后重试有效升级"
+      ],
+      "expected": [
+        "未完整安装的镜像不会成为有效运行版本，启动选择与回退次数符合产品要求。"
+      ],
+      "evidence": [
+        "模拟分区状态、阶段日志、启动版本与重试次数。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    }
+  }
+}

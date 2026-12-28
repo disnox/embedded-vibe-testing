@@ -5,10 +5,10 @@
 ## 已有入口
 
 ```sh
-python scripts/test_library.py plan --suite board-regression --interop
+python scripts/test_library.py plan --suite board-regression
 ```
 
-`--interop` 只检查已选用例的 v1 观测声明、判据、可选时基和窗口。普通 `plan` 继续接受旧库。返回 0 表示计划可执行，1 表示当前环境存在阻塞，2 表示定义或调用错误。规划不实际执行设备动作。
+`plan` 检查 v2 观测声明、判据、可选时基和窗口。返回 0 表示计划静态匹配，1 表示存在未绑定草案或能力阻塞，2 表示定义或调用错误。规划不实际执行设备动作。向仓库新增通用或领域测试场景时，先读[用例包指南](case-packs.md)。
 
 `requires` 是环境能力。`observations` 是通过该项需要看到的事实，例如 `source-progress` 和 `channel-values`。`evidence` 描述如何留存。不能用有权限读取遥测来代替遥测确实更新的证据。
 

@@ -1,0 +1,115 @@
+{
+  "id": "motor",
+  "title": "电机控制",
+  "revision": 1,
+  "cases": {
+    "motor-target-partition": {
+      "title": "实测位置与规划位置之间改目标",
+      "area": "位置控制",
+      "level": "host",
+      "applies_to": "控制器同时使用位置规划与反馈",
+      "pending_bindings": [
+        "位置单位与分辨率",
+        "制动约束",
+        "允许停顿与跟踪误差"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "measured",
+        "planned",
+        "target",
+        "feedforward",
+        "correction"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "令规划位置领先实测位置",
+        "在两端、区间内和区间外逐个改目标，镜像两个方向",
+        "与零滞后对照"
+      ],
+      "expected": [
+        "各分区按制动约束接续，停顿与跟踪误差符合规格。"
+      ],
+      "evidence": [
+        "逐拍位置、速度前馈、误差修正量与最终指令。"
+      ],
+      "cleanup": []
+    },
+    "motor-reverse-reentry": {
+      "title": "连续换向时反馈与规划异号",
+      "area": "速度控制",
+      "level": "simulation",
+      "applies_to": "有速度规划且存在反馈滞后",
+      "pending_bindings": [
+        "速度阶跃幅度",
+        "采样周期",
+        "加减速与首拍约束"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "target",
+        "planned",
+        "measured",
+        "command"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "施加负、正、负三段目标，在规划和实测分别过零的前后插入第三段",
+        "镜像方向并保留同号对照"
+      ],
+      "expected": [
+        "按允许的轨迹接续策略核对首拍和方向，避免意外归零与反向冲击。"
+      ],
+      "evidence": [
+        "各次命令时间、过零时刻和逐拍速度。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "motor-limit-change": {
+      "title": "换向和运行限速同时更新",
+      "area": "限速保护",
+      "level": "simulation",
+      "applies_to": "具有运行限速与独立保护约束",
+      "pending_bindings": [
+        "软硬限速定义",
+        "更新顺序",
+        "制动电流和速度变化限值"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "limit",
+        "speed",
+        "current",
+        "protection"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "相同初始条件下分别同向降速、换向降速",
+        "让限速更新提前一拍、同拍或滞后一拍，再叠加硬保护"
+      ],
+      "expected": [
+        "运行限速按规定过渡，硬保护在规定时限内优先生效，电流和首拍变化符合约束。"
+      ],
+      "evidence": [
+        "限速来源、速度给定与反馈、电流及保护状态。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    }
+  }
+}

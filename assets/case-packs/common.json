@@ -1,0 +1,699 @@
+{
+  "id": "common",
+  "title": "嵌入式通用",
+  "revision": 1,
+  "cases": {
+    "common-range": {
+      "title": "上下限及相邻值",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "有上下界的配置、采样值或命令字段",
+      "pending_bindings": [
+        "上下界与单位",
+        "最小可表示步长",
+        "越界策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "input",
+        "status",
+        "effective-value"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "固定其他字段，先写区间中值",
+        "按下界和上界分别输入前一格、等值、后一格，每行从同一基线开始",
+        "比较返回码、读回值及实际生效值"
+      ],
+      "expected": [
+        "逐行符合开闭区间和拒绝或饱和策略。被拒绝时原值不变，饱和时不回绕到另一端。"
+      ],
+      "evidence": [
+        "逐行保存输入、返回码、前后读回值及生效值。"
+      ],
+      "cleanup": []
+    },
+    "common-signed": {
+      "title": "符号与缩放往返",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "有符号定点、单位换算或跨位宽转换",
+      "pending_bindings": [
+        "位宽及符号",
+        "比例和偏置",
+        "舍入规则与允许误差"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "source",
+        "encoded",
+        "restored"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "构造最小值、负一格、零、正一格、最大值及半步附近输入",
+        "用独立高精度参考计算预期，再执行转换与逆转换"
+      ],
+      "expected": [
+        "编码与参考一致，往返误差在允许范围内，正负两端无非预期混叠。"
+      ],
+      "evidence": [
+        "原值、原始码、参考码、恢复值和逐点误差。"
+      ],
+      "cleanup": []
+    },
+    "common-invalid": {
+      "title": "无效输入无副作用",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "对外暴露枚举或带保留值的接口",
+      "pending_bindings": [
+        "合法值集合",
+        "保留值与错误返回",
+        "可变状态清单"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "response",
+        "state-before",
+        "state-after"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "先提交合法值并快照状态",
+        "逐个提交保留值、未定义值和相邻非法值，再读回",
+        "最后提交另一合法值"
+      ],
+      "expected": [
+        "未定义请求按契约处置，不产生未授权状态变化，后续合法请求仍生效。"
+      ],
+      "evidence": [
+        "原始输入、应答、状态差异和副作用计数。"
+      ],
+      "cleanup": []
+    },
+    "common-state-guard": {
+      "title": "非法状态下的操作拒绝",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "有就绪、运行或受限状态的接口",
+      "pending_bindings": [
+        "状态迁移表",
+        "动作许可表",
+        "拒绝语义"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "state",
+        "action-count",
+        "response"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "同一操作分别在允许状态、未就绪状态、故障状态调用",
+        "恢复允许状态后重试"
+      ],
+      "expected": [
+        "允许路径完成一次，拒绝路径不启动受限资源，不遗留延迟执行的请求。"
+      ],
+      "evidence": [
+        "记录状态、动作次数及恢复后首个请求。"
+      ],
+      "cleanup": []
+    },
+    "common-duplicate": {
+      "title": "重复请求与幂等性",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "可能重试或重复提交的操作",
+      "pending_bindings": [
+        "幂等键",
+        "去重窗口",
+        "重复请求处理策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "request-id",
+        "response",
+        "effect-count"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "提交一次请求并保留标识",
+        "在完成前、完成后和窗口外重发，再发送新标识的相同载荷"
+      ],
+      "expected": [
+        "各阶段实际副作用次数与去重规则一致，新请求没有被旧记录吞掉。"
+      ],
+      "evidence": [
+        "请求标识、时间线、响应及实际动作计数。"
+      ],
+      "cleanup": []
+    },
+    "common-reentry": {
+      "title": "连续更新与中途重入",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "异步改变目标或配置的模块",
+      "pending_bindings": [
+        "更新优先级",
+        "生效时刻",
+        "忙态和取消语义"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "event-order",
+        "active-request",
+        "final-state"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "先跑 A 完成后再发 B 的对照",
+        "在 A 未完成时依次发 B、C，覆盖完成前一拍、同拍和后一拍",
+        "跟踪最终状态及过期回调"
+      ],
+      "expected": [
+        "按排队或覆盖规则逐次核对生效顺序，已取消操作不能回写新状态。"
+      ],
+      "evidence": [
+        "事件与完成回调序列、实际生效请求和最终值。"
+      ],
+      "cleanup": []
+    },
+    "common-timeout": {
+      "title": "超时前后及同拍竞争",
+      "area": "时间与调度",
+      "level": "host",
+      "applies_to": "有超时、心跳或看门狗判定的逻辑",
+      "pending_bindings": [
+        "超时阈值",
+        "计时粒度",
+        "同拍优先级"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "ticks",
+        "response",
+        "timeout-count"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "用可控时钟建立正常响应基线",
+        "分别在期限前一拍、等于期限、后一拍及无响应时推进",
+        "超时后补发迟到事件"
+      ],
+      "expected": [
+        "超时边界符合定义，每次操作只有一个终态，迟到事件不完成下一笔请求。"
+      ],
+      "evidence": [
+        "控制时钟、回调次数、终态与请求标识。"
+      ],
+      "cleanup": []
+    },
+    "common-tick-wrap": {
+      "title": "计数器回绕时的间隔判断",
+      "area": "时间与调度",
+      "level": "host",
+      "applies_to": "使用有限位宽时钟差值",
+      "pending_bindings": [
+        "计数位宽",
+        "合法最大间隔",
+        "期望触发点"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "tick-sequence",
+        "trigger-times"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "在计数中段建立定时基准",
+        "将起点移至回绕前，保持相同相对间隔跨零运行",
+        "比较触发次数和相对时间"
+      ],
+      "expected": [
+        "跨零与不跨零两组触发行为一致，无提前、重复或永久等待。"
+      ],
+      "evidence": [
+        "两组原始计数、展开后的时间和触发序列。"
+      ],
+      "cleanup": []
+    },
+    "common-deadline": {
+      "title": "峰值负载的周期与截止时间",
+      "area": "时间与调度",
+      "level": "board",
+      "applies_to": "周期任务或有响应时限的系统",
+      "pending_bindings": [
+        "负载阶梯",
+        "周期与截止时间",
+        "允许抖动与漏调度数"
+      ],
+      "requires": [
+        "controlled-bench",
+        "trace-scheduler"
+      ],
+      "observations": [
+        "release-time",
+        "start-time",
+        "finish-time"
+      ],
+      "preconditions": [
+        "仅限已授权的隔离台架。确认设备与固件身份、保护限值、停止条件及恢复方案。"
+      ],
+      "steps": [
+        "记录空载基线",
+        "按规格施加峰值并发负载后撤除，连续记录释放、开始和结束时刻",
+        "区分采样丢失与任务未运行"
+      ],
+      "expected": [
+        "逐周期计算延迟、执行时间和截止违约数，均符合预算。记录缺口单列。"
+      ],
+      "evidence": [
+        "完整调度轨迹、时钟分辨率、负载配置与最差周期。"
+      ],
+      "cleanup": [
+        "按台架规程恢复安全状态并核实回读。"
+      ]
+    },
+    "common-queue-full": {
+      "title": "队列满载与恢复",
+      "area": "并发与资源",
+      "level": "host",
+      "applies_to": "生产者和消费者共享有界队列",
+      "pending_bindings": [
+        "容量",
+        "溢出策略",
+        "允许阻塞时间"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "queue-depth",
+        "accepted-ids",
+        "consumed-ids",
+        "drops"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "暂停模拟消费者，依次写到容量减一、满、再多一条",
+        "恢复消费并继续发送已编号数据"
+      ],
+      "expected": [
+        "丢弃、覆盖或背压符合定义，入队与出队数量可对账，恢复后顺序正确。"
+      ],
+      "evidence": [
+        "队列水位、全部编号、拒绝或丢弃计数。"
+      ],
+      "cleanup": []
+    },
+    "common-snapshot": {
+      "title": "跨任务快照一致性",
+      "area": "并发与资源",
+      "level": "host",
+      "applies_to": "中断和任务共享一组关联字段",
+      "pending_bindings": [
+        "原子更新边界",
+        "字段不变量",
+        "允许的重试方式"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "write-generation",
+        "read-snapshot",
+        "retry-count"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "准备可区分的两组合法数据",
+        "在各字段更新间插入模拟读操作，交替发布多轮",
+        "检查每次被接受的快照"
+      ],
+      "expected": [
+        "读者只接受完整旧值或完整新值，重试次数在约定范围，无混合帧。"
+      ],
+      "evidence": [
+        "保存调度交错点、世代号和快照字段。"
+      ],
+      "cleanup": []
+    },
+    "common-resource-cycle": {
+      "title": "反复启动停止后的资源回收",
+      "area": "并发与资源",
+      "level": "board",
+      "applies_to": "动态资源、句柄或任务可重复创建",
+      "pending_bindings": [
+        "循环次数",
+        "预热轮数",
+        "资源上限与允许漂移"
+      ],
+      "requires": [
+        "controlled-bench",
+        "resource-monitor"
+      ],
+      "observations": [
+        "heap-free",
+        "handle-count",
+        "active-tasks"
+      ],
+      "preconditions": [
+        "仅限已授权的隔离台架。确认设备与固件身份、保护限值、停止条件及恢复方案。"
+      ],
+      "steps": [
+        "预热后记录空闲资源",
+        "重复打开、运行、关闭，穿插初始化失败和取消",
+        "在同一静止点采样并再次启动"
+      ],
+      "expected": [
+        "回收后资源漂移和峰值符合预算，无残留活动实例，下一轮可正常启动。"
+      ],
+      "evidence": [
+        "各轮空闲内存、句柄、任务数和分配失败位置。"
+      ],
+      "cleanup": [
+        "按台架规程恢复安全状态并核实回读。"
+      ]
+    },
+    "common-partial-init": {
+      "title": "初始化失败后重试",
+      "area": "启动与恢复",
+      "level": "host",
+      "applies_to": "分阶段申请资源或初始化外设",
+      "pending_bindings": [
+        "初始化阶段",
+        "错误码与回滚顺序",
+        "安全默认状态"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "init-stage",
+        "release-order",
+        "ready-state"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "正常初始化和反初始化作对照",
+        "依次让每一步返回失败，记录已申请资源及释放顺序",
+        "清除注入并重试"
+      ],
+      "expected": [
+        "失败可见，未就绪前禁止业务输出，已申请资源只释放一次，恢复后可重新初始化。"
+      ],
+      "evidence": [
+        "故障点、返回码、资源账目和重试结果。"
+      ],
+      "cleanup": []
+    },
+    "common-reset-safe": {
+      "title": "复位到就绪期间的输出约束",
+      "area": "启动与恢复",
+      "level": "board",
+      "applies_to": "有复位敏感输出的设备",
+      "pending_bindings": [
+        "复位源",
+        "输出安全电平与允许脉宽",
+        "就绪时限"
+      ],
+      "requires": [
+        "controlled-bench",
+        "controlled-restart",
+        "capture-waveform"
+      ],
+      "observations": [
+        "reset-source",
+        "output-wave",
+        "ready-time"
+      ],
+      "preconditions": [
+        "仅限已授权的隔离台架。确认设备与固件身份、保护限值、停止条件及恢复方案。"
+      ],
+      "steps": [
+        "隔离外部执行器并在复位前开始捕获",
+        "按已批准的复位源分别重启，持续记录到就绪后",
+        "对齐复位、输出和就绪信号"
+      ],
+      "expected": [
+        "就绪前无超出许可的输出，复位原因与激励一致，就绪时间符合预算。"
+      ],
+      "evidence": [
+        "带预触发的原始波形、时间基准、复位原因寄存器。"
+      ],
+      "cleanup": [
+        "按台架规程恢复安全状态并核实回读。"
+      ]
+    },
+    "common-config-migrate": {
+      "title": "旧配置升级与缺省补齐",
+      "area": "配置与存储",
+      "level": "host",
+      "applies_to": "持久配置有版本迁移",
+      "pending_bindings": [
+        "支持的历史版本",
+        "字段映射与默认值",
+        "不兼容版本策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "image-version",
+        "loaded-fields",
+        "saved-fields"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "准备旧版、当前版和不支持版本的离线镜像",
+        "分别加载、保存、重新加载并比较字段"
+      ],
+      "expected": [
+        "可迁移字段和新增默认值正确，重复迁移结果稳定，不兼容数据按规定处理。"
+      ],
+      "evidence": [
+        "输入镜像、迁移日志和逐字段差异。"
+      ],
+      "cleanup": []
+    },
+    "common-write-interrupt": {
+      "title": "持久化写入中断的一致性",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "具有事务或冗余存储约定的模块",
+      "pending_bindings": [
+        "写入阶段",
+        "有效版本选择",
+        "掉电恢复策略"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "cut-point",
+        "selected-version",
+        "restored-record"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "在存储模型写入旧记录 A",
+        "更新 B 时在擦除、写入、提交各边界模拟中断",
+        "重新挂载并读取，再完成一次正常写入"
+      ],
+      "expected": [
+        "按提交点选择允许的完整版本，无新旧字段拼接，恢复后仍能保存。"
+      ],
+      "evidence": [
+        "每个中断点的镜像、版本、恢复内容和后续提交结果。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "common-batch-atomic": {
+      "title": "批量参数部分非法",
+      "area": "配置与存储",
+      "level": "host",
+      "applies_to": "支持批量更新或原子提交",
+      "pending_bindings": [
+        "提交粒度",
+        "关联约束",
+        "失败后的读回语义"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "request-fields",
+        "applied-fields",
+        "persisted-fields"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "先提交全部合法参数",
+        "在首、中、末位置各放一个非法字段并重新提交",
+        "读回运行态和持久态"
+      ],
+      "expected": [
+        "整体回退或逐项生效符合约定，实际值与返回的失败字段一致。"
+      ],
+      "evidence": [
+        "更新前后配置快照、错误字段和提交回执。"
+      ],
+      "cleanup": []
+    },
+    "common-stale-data": {
+      "title": "数据冻结、缺失及恢复",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "依赖周期采样或外部数据的逻辑",
+      "pending_bindings": [
+        "有效期",
+        "降级策略",
+        "恢复所需有效样本数"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "sample-time",
+        "validity",
+        "fallback-state"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "正常更新后分别模拟数值不变但时间推进、重复旧时间戳、完全断流",
+        "恢复有效输入并追踪状态"
+      ],
+      "expected": [
+        "能区分稳定信号和过期数据，降级与恢复满足规则，不使用过期值冒充新数据。"
+      ],
+      "evidence": [
+        "源序号和时钟、输入样本、有效标志与降级输出。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "common-fault-latch": {
+      "title": "故障锁存与解除条件",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "有故障锁存或联锁机制",
+      "pending_bindings": [
+        "故障阈值",
+        "清除条件",
+        "重新使能规则"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "fault-source",
+        "latch",
+        "output-enable"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "先触发单故障并重复触发",
+        "原因仍存在时请求清除",
+        "撤除原因后按约定清除并恢复"
+      ],
+      "expected": [
+        "锁存期间禁止受限操作，清除条件满足前不恢复，恢复后无残留旧请求。"
+      ],
+      "evidence": [
+        "故障原因、锁存标志、清除请求和许可变化轨迹。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "common-fault-priority": {
+      "title": "双故障优先级与分步解除",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "同时存在多种保护条件",
+      "pending_bindings": [
+        "优先级表",
+        "并发故障上报规则",
+        "各故障恢复策略"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "active-faults",
+        "reported-fault",
+        "output-state"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "分别注入 A 后 B、B 后 A 和同拍触发",
+        "先撤销高优先级，再撤销低优先级并反序复核"
+      ],
+      "expected": [
+        "上报符合优先级，未解除的保护始终有效，单一原因清除不会提前恢复全部输出。"
+      ],
+      "evidence": [
+        "事件顺序、活动故障集合、主故障及输出状态。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    }
+  }
+}

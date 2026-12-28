@@ -8,6 +8,13 @@ else:
     import contract_v2 as c
 
 
+def pending_template(case: dict) -> bool:
+    """A reusable template needs project ownership, parameters and an executable oracle."""
+    return bool(case.get('pending_bindings') or ('template_source' in case and not (
+        case.get('requirements') and case.get('criteria') and c.is_text(case.get('adapter'))
+    )))
+
+
 def check_plan_contract(plan: dict) -> None:
     c.require(type(plan.get("version")) is int and plan["version"] == c.SCHEMA_VERSION, "plan requires version 2")
     for case in plan["cases"]:

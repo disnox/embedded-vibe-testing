@@ -1,0 +1,107 @@
+{
+  "id": "protocol",
+  "title": "通信协议",
+  "revision": 1,
+  "cases": {
+    "protocol-frame-boundary": {
+      "title": "分段、合并与不完整帧",
+      "area": "报文解析",
+      "level": "host",
+      "applies_to": "支持流式接收的报文解析器",
+      "pending_bindings": [
+        "帧界定规则",
+        "长度限制",
+        "分段等待期限"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "rx-chunks",
+        "decoded-frames",
+        "dispatch-count"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "以完整帧建立对照",
+        "按各字节边界分段输入，再连续输入两帧",
+        "截断一帧后按规定超时并发送完整帧"
+      ],
+      "expected": [
+        "完整消息只交付一次，分段不改变内容，残帧不触发业务，恢复后能解析后续合法帧。"
+      ],
+      "evidence": [
+        "分段位置、字节流、交付顺序和业务回调次数。"
+      ],
+      "cleanup": []
+    },
+    "protocol-field-endpoints": {
+      "title": "正负端点与字节序对照",
+      "area": "字段编解码",
+      "level": "host",
+      "applies_to": "多字节或有符号协议字段",
+      "pending_bindings": [
+        "字段位宽与字节序",
+        "量程和比例",
+        "保留码与饱和约定"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "reference-bytes",
+        "tx-bytes",
+        "decoded-value"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "依据协议独立制作端点、相邻一格、零及非对称字节向量",
+        "分别验证发送字节和接收解码，再验证端点之外的输入"
+      ],
+      "expected": [
+        "每个向量与协议参考值一致，合法端点无非预期冲突，保留码不被当作正常数据。"
+      ],
+      "evidence": [
+        "每个向量的参考字节、实际字节、解码值和错误标志。"
+      ],
+      "cleanup": []
+    },
+    "protocol-reply-order": {
+      "title": "超时重试与乱序应答匹配",
+      "area": "请求应答",
+      "level": "host",
+      "applies_to": "有事务标识或顺序约束的请求应答协议",
+      "pending_bindings": [
+        "关联字段",
+        "超时与重试次数",
+        "标识回绕规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "request-id",
+        "response-id",
+        "completion-order"
+      ],
+      "preconditions": [
+        "已确认适用条件及各输入对应的预期行为，使用隔离的测试数据。"
+      ],
+      "steps": [
+        "让请求 A 超时后开始 B",
+        "依次注入迟到 A、重复 A 和正确 B，再在编号回绕处复核"
+      ],
+      "expected": [
+        "应答只归属允许的事务，不会用旧结果完成新请求，重复应答不重复提交。"
+      ],
+      "evidence": [
+        "按时间记录请求、应答、重试及最终归属。"
+      ],
+      "cleanup": []
+    }
+  }
+}

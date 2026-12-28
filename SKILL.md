@@ -1,6 +1,6 @@
 ---
 name: embedded-vibe-testing
-description: 嵌入式测试与发布验收。用户要求梳理应用功能、补测试用例、排查漏测、把现场或评审缺陷变成回归、核实某版本能否发布时使用。维护 v2 用例库，按 Host、仿真、实板拆计划，联动 Debug 与 Signal Analysis 留存证据，复测并检查候选版本必测范围。
+description: 通用嵌入式测试与发布验收。梳理应用功能、创建或扩展用例库、排查漏测、将缺陷转为回归、核实版本能否发布时使用。按需组合通用、电机、电源、物联网和通信协议用例包，按 Host、仿真、实板组织验证，联动 Debug 与 Signal Analysis 留存证据。
 ---
 
 # 通用嵌入式测试工程与质量验证（v2）
@@ -8,6 +8,12 @@ description: 嵌入式测试与发布验收。用户要求梳理应用功能、�
 本 Skill 管理需求到用例的映射、测试库维护、环境能力匹配、受控执行生命周期、泛化判定、异常复测链、断点续跑与多版本回归矩阵。各项目提供受控适配器命令、板卡配置、激励和物理判据。
 
 跨 Skill 交接读取[统一交接约定](references/interop.md)，扩展测试方法与运行器读取[测试扩展边界](references/extensions.md)，多轮波形回归判据见[复测判据](references/regression.md)，库格式与目录树见[用例库格式](references/library-format.md)。
+
+## 选择和积累用例
+
+- 新项目先从实际接口和功能清单确定测试范围，再读[用例包指南](references/case-packs.md)。先用 `python -B -X utf8 scripts/case_packs.py list --pack common` 选通用条目。按功能叠加 `motor`、`power`、`iot`、`protocol` 等包。只展开命中的条目，逐项核实 `applies_to`。未找到模板的功能仍保留在范围清单。
+- 用户要求完善 Skill 仓库时，将跨产品复现方法写入通用包，依赖特定业务语义的用例写入对应领域包。提炼时去除私有工程名、命令、实测数据和设备身份。项目专属限值、适配器和验收证据留在项目内。
+- 导入产生待评审草案。保留 `template_source`，逐项落实 `pending_bindings` 后再绑定项目需求、判据、证据和环境。导入成功或环境匹配均不能计入验证通过数。
 
 ## 从功能清单到发布
 

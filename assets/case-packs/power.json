@@ -1,0 +1,114 @@
+{
+  "id": "power",
+  "title": "电源与变换器",
+  "revision": 1,
+  "cases": {
+    "power-soft-start": {
+      "title": "轻载与重载软启动",
+      "area": "启动",
+      "level": "simulation",
+      "applies_to": "具备软启动的受控输出",
+      "pending_bindings": [
+        "输入与负载范围",
+        "爬升时限",
+        "允许过冲与浪涌"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "enable",
+        "vin",
+        "vout",
+        "inrush"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "在规格输入上下限分别搭配轻载和重载启动",
+        "记录使能到稳态全过程，并在爬升中撤销使能"
+      ],
+      "expected": [
+        "过冲、浪涌和启动时间满足规格，撤销使能后进入约定状态。"
+      ],
+      "evidence": [
+        "各工况输入电压、输出电压、启动电流及使能轨迹。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "power-load-step": {
+      "title": "负载阶跃与恢复",
+      "area": "稳态与动态",
+      "level": "simulation",
+      "applies_to": "闭环稳压或稳流系统",
+      "pending_bindings": [
+        "负载上下限与边沿斜率",
+        "允许偏差带",
+        "恢复时间"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "load",
+        "vout",
+        "iout",
+        "settling"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "在稳定后施加低到高负载再回落",
+        "同步记录负载、电压和电流，分别计算两方向峰值与持续回带时间"
+      ],
+      "expected": [
+        "两方向偏差和恢复时间满足规格，回带后在规定窗口内保持稳定。"
+      ],
+      "evidence": [
+        "阶跃触发点、瞬态波形、峰值与回带区间。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "power-uvlo": {
+      "title": "欠压锁定迟滞与恢复",
+      "area": "输入保护",
+      "level": "simulation",
+      "applies_to": "有欠压锁定和恢复门限",
+      "pending_bindings": [
+        "关断与恢复门限",
+        "毛刺宽度",
+        "迟滞和延迟范围"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "vin",
+        "output-enable",
+        "trip-time"
+      ],
+      "preconditions": [
+        "已核对仿真模型、初始状态、时基和激励脚本。"
+      ],
+      "steps": [
+        "输入缓降越过关断点再缓升越过恢复点",
+        "在门限附近叠加规定扰动和不同宽度的跌落"
+      ],
+      "expected": [
+        "实测门限、延时与迟滞符合规格，未达到恢复条件时输出不反复启动。"
+      ],
+      "evidence": [
+        "输入扫描波形、使能沿和触发恢复时刻。"
+      ],
+      "cleanup": [
+        "结束本轮仿真，恢复初始模型快照。"
+      ]
+    }
+  }
+}

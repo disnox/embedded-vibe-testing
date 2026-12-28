@@ -197,9 +197,10 @@ def design_from_requirements(
     for pl in plans_by_layer.values():
         pl["requirements"] = reqs
         pl["unresolved_parameters"] = unresolved
-        pl["draft_cases"] = [cs["case_id"] for cs in pl["cases"] if cs["case_id"] in draft_cases]
+        pending = set(pl.get('draft_cases', [])) | draft_cases.keys()
+        pl["draft_cases"] = [cs["case_id"] for cs in pl["cases"] if cs["case_id"] in pending]
 
-    ready = not unresolved and not draft_cases and all(
+    ready = not unresolved and not any(pl['draft_cases'] for pl in plans_by_layer.values()) and all(
         cs["status"] == "eligible" and c.is_text(cs["definition"].get("adapter"))
         for pl in plans_by_layer.values() for cs in pl["cases"]
     )
