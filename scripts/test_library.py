@@ -49,6 +49,13 @@ def validate_data(data: dict) -> dict:
                     _check_list(item.get(field), f"{label}.{field}", nonempty=field in ("steps", "expected", "evidence"))
                 if "requirements" in item:
                     c.unique_strings(item["requirements"], f"{label}.requirements")
+                if "log_observations" in item:
+                    c.require(c.unique_strings(item["log_observations"], label) <= set(item["observations"]),
+                              f"{label}: undeclared log observations")
+                if "artifacts" in item:
+                    for artifact in c.indexed(item["artifacts"], "path").values():
+                        c.require(c.unique_strings(artifact.get("observations", []), label) <= set(item["observations"]),
+                                  f"{label}: undeclared artifact observations")
                 if "window_s" in item:
                     c.check_window(item["window_s"])
                 if "clock" in item:
@@ -153,10 +160,9 @@ def plan_split_layers(
             needed = set().union(*(data["cases"][cid]["requires"] for cid in cids))
             if available_capabilities is not None:
                 candidates = match_profiles(data, lvl, available_capabilities)
-                chosen = next((x["profile_id"] for x in candidates if x["compatible"]), None) or (
-                    candidates[0]["profile_id"] if candidates else None
-                )
-                pid = chosen
+                if candidates:
+                    pid = min(candidates, key=lambda x: (len(needed - set(x["matched_capabilities"])),
+                                                         len(x["missing_capabilities"]), x["profile_id"]))["profile_id"]
             else:
                 # Pick profile at this level that satisfies the most required capabilities
                 level_profs = [
@@ -169,6 +175,13 @@ def plan_split_layers(
                 pid = level_profs[0][2]
         c.require(pid is not None, f"no profile available for level {lvl!r}")
         plans[lvl] = plan(data, profile_id=pid, case_ids=cids)
+        if available_capabilities is not None:
+            pl = plans[lvl]
+            caps = set(pl["profile"]["capabilities"]) & available_capabilities
+            pl["profile"] = dict(pl["profile"], capabilities=sorted(caps))
+            for entry in pl["cases"]:
+                missing = sorted(set(entry["definition"]["requires"]) - caps)
+                entry.update(missing_capabilities=missing, status="blocked" if missing else "eligible")
     return plans
 
 
@@ -283,7 +296,7 @@ def main(argv=None) -> int:
                 c.save_json(args.out, result, overwrite=True)
             exit_code = int(any(case["status"] == "blocked" for case in result["cases"]))
         elif args.action == "split-plan":
-            avail = {x.strip() for x in args.capabilities.split(",") if x.strip()} if args.capabilities else None
+            avail = {x.strip() for x in args.capabilities.split(",") if x.strip()} if args.capabilities is not None else None
             result = plan_split_layers(data, args.case_ids, available_capabilities=avail)
             if args.out_dir:
                 args.out_dir.mkdir(parents=True, exist_ok=True)

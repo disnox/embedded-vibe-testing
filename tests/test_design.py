@@ -23,8 +23,8 @@ class DesignTests(unittest.TestCase):
             ]
         }
         out = design.design_from_requirements(spec, library)
-        self.assertTrue(out["ready_to_execute"])
-        self.assertEqual(out["unresolved_parameters"], [])
+        self.assertFalse(out["ready_to_execute"])
+        self.assertEqual(out["unresolved_parameters"][0]["field"], "frame-stream-continuity")
         # Reused simulation case from builtin library, drafted board case + fault cases
         self.assertIn("frame-stream-continuity", out["reused_cases"])
         self.assertIn("req-comm-zero-drop-board", out["draft_cases"])

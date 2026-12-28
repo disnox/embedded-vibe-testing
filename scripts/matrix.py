@@ -26,7 +26,6 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
     """Aggregate verified v2 experiments into condition-isolated comparison groups."""
     c.require(bool(experiment_dirs), "provide at least one experiment directory")
     grouped: dict[str, dict] = {}
-    case_req_map: dict[str, set[str]] = {}
 
     for directory in experiment_dirs:
         root = Path(directory).resolve(strict=True)
@@ -35,10 +34,8 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
         exp = c.load_json(root / "experiment.json")
         res = c.load_json(root / "results.json")
         plan = c.load_json(root / "plan.json") if (root / "plan.json").is_file() else {}
-        for entry in plan.get("cases", []):
-            reqs = entry.get("definition", {}).get("requirements", [])
-            if reqs:
-                case_req_map.setdefault(entry["case_id"], set()).update(reqs)
+        bindings = {entry["case_id"]: c.unique_strings(entry["definition"].get("requirements", []))
+                    for entry in plan.get("cases", [])}
 
         key = _condition_key(exp["level"], exp["conditions"])
         grp = grouped.setdefault(
@@ -66,6 +63,7 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
                 {
                     "experiment_id": exp["experiment_id"],
                     "status": item["status"],
+                    "requirements": bindings.get(cid, set()),
                     "actual": item.get("actual"),
                     "reason": item.get("reason"),
                 }
@@ -97,8 +95,11 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
                             "statuses": statuses,
                         }
                     )
-                per_build[build] = statuses[-1] if statuses else "not_run"
-            for rid in case_req_map.get(cid, ()):
+                per_build[build] = c.aggregate_verdict(statuses)
+            # Only the current plan can establish a mapping. Never inherit a
+            # requirement from a different version, level or condition.
+            latest_runs = grp["builds"][latest_build].get(cid, [])
+            for rid in set().union(*(h["requirements"] for h in latest_runs)):
                 req_latest_statuses.setdefault(rid, []).append(per_build[latest_build])
             # Detect pass -> fail regression between earliest and latest observed build in same condition group
             if len(build_order) >= 2:
@@ -130,7 +131,9 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
 
     req_cov = {}
     if requirements_spec is not None:
-        all_reqs = [r["id"] for r in requirements_spec.get("requirements", [])]
+        requirements = c.indexed(requirements_spec.get("requirements"), "id")
+        c.require(bool(requirements), "empty requirements")
+        all_reqs = list(requirements)
         passed = [r for r in all_reqs if req_latest_statuses.get(r) and c.aggregate_verdict(req_latest_statuses[r]) == "pass"]
         covered = [r for r in all_reqs if r in req_latest_statuses]
         uncovered = [r for r in all_reqs if r not in req_latest_statuses]
@@ -143,6 +146,8 @@ def build_matrix(experiment_dirs: list[Path], *, requirements_spec: dict | None 
         }
 
     overall = c.aggregate_verdict(group_verdicts)
+    if req_cov and req_cov["passed"] != req_cov["total"] and overall == "pass":
+        overall = "inconclusive"
     if regressions and overall == "pass":
         overall = "fail"
     return {
@@ -159,7 +164,7 @@ def render_markdown(matrix: dict) -> str:
     lines = [
         "# 多版本回归与覆盖矩阵",
         "",
-        f"综合验收结论：**{matrix['verdict']}**（按验证层次与工况严格分组，不同工况分栏展示，不混算通过率）。",
+        f"所给实验的趋势结论为 **{matrix['verdict']}**。按输入顺序比较各组构建。发布前另用 release.py 核对必测范围。",
         "",
     ]
     if matrix.get("requirement_coverage"):

@@ -45,6 +45,8 @@ def _run_subprocess(cmd: list[str], *, cwd: Path, timeout_s: float) -> tuple[int
         out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
         err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         return 124, out, err + f"\n[runner] timed out after {timeout_s}s\n", True
+    except OSError as exc:
+        return 127, "", f"[runner] cannot launch adapter: {exc}", False
 
 
 def init_experiment(
@@ -192,6 +194,9 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
         )
 
     adapter = adapters[adapter_name]
+    if spec.get("cleanup") and not adapter.get("cleanup"):
+        return ({"case_id": cid, "status": "blocked", "reason": "required cleanup not configured",
+                 "evidence": [], "cleanup": {"status": "not_needed"}}, ops)
     case_dir = root / "raw" / cid
     case_dir.mkdir(parents=True, exist_ok=True)
     ctx = {
@@ -255,28 +260,61 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
 
     # 3. Archive logs & declared evidence files
     log_rel, log_sha = _save_case_log(root, f"raw/{cid}/output.log", f"{stdout}\n{stderr}".strip() + "\n")
-    evidence_refs = [{"path": log_rel, "sha256": log_sha, "observations": list(spec["observations"])}]
+    # An adapter returning 0 does not establish that a physical signal was captured.
+    log_obs = spec.get("log_observations", [o for o in spec["observations"] if o == "stdout-log"])
+    evidence_refs = [{"path": log_rel, "sha256": log_sha, "observations": log_obs if stdout.strip() else []}]
+    gaps = []
 
     for extra in spec.get("artifacts", []):
-        p = root / extra["path"]
-        if p.is_file() and p.stat().st_size > 0:
+        try:
+            p = c.local_file(root, extra["path"])
+        except (ValueError, OSError):
+            gaps.append(f"missing artifact {extra['path']}")
+            continue
+        if p.stat().st_size > 0:
             evidence_refs.append(
                 {
                     "path": extra["path"],
                     "sha256": c.sha256_file(p),
-                    "observations": list(extra.get("observations", spec["observations"])),
+                    "observations": list(extra.get("observations", [])),
                 }
             )
+        else:
+            gaps.append(f"empty artifact {extra['path']}")
+
+    # Pin the files used by the evaluator even when they are not raw observations.
+    for rule in spec.get("criteria", []):
+        src = rule.get("source")
+        if src and not any(ref["path"] == src for ref in evidence_refs):
+            try:
+                path = c.local_file(root, src)
+                if path.stat().st_size:
+                    evidence_refs.append({"path": src, "sha256": c.sha256_file(path), "observations": []})
+                else:
+                    gaps.append(f"empty criterion source {src}")
+            except (ValueError, OSError):
+                gaps.append(f"missing criterion source {src}")
 
     # Optional coverage file linking
     coverage_ref = None
     cov_rel = spec.get("coverage_path")
-    if cov_rel and (root / cov_rel).is_file():
-        coverage_ref = {
-            "path": cov_rel,
-            "sha256": c.sha256_file(root / cov_rel),
-            "clock": spec.get("clock", "device-tick"),
-        }
+    if cov_rel or "window_s" in spec:
+        try:
+            path = c.local_file(root, cov_rel)
+            cov = c.load_json(path)
+            clock = spec.get("clock", "device-tick")
+            c.require(isinstance(cov, dict) and cov.get("clock", clock) == clock, "coverage clock mismatch")
+            c.require(cov.get("status") == "covered", "incomplete coverage")
+            if "raw_sha256" in cov:
+                c.require(any(r["sha256"] == cov["raw_sha256"] for r in evidence_refs), "coverage source mismatch")
+            if "window_s" in spec:
+                start, end = c.check_window(spec["window_s"])
+                left, right = c.check_window(cov.get("actual_window_s"))
+                c.require(cov.get("window_s") == spec["window_s"] and left <= start and right >= end,
+                          "incomplete coverage window")
+            coverage_ref = {"path": cov_rel, "sha256": c.sha256_file(path), "clock": clock}
+        except (ValueError, OSError) as exc:
+            gaps.append(f"coverage: {exc}")
 
     # 4. Evaluate verdict
     if setup_failed is not None:
@@ -284,6 +322,8 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
         reason = setup_failed
         actual = None
         crit_results = []
+    elif rc == 127 and stderr.startswith("[runner] cannot launch adapter:"):
+        status, reason, actual, crit_results = "blocked", stderr, None, []
     elif timed_out:
         status = "inconclusive"
         reason = f"case timed out after {timeout_s}s"
@@ -295,6 +335,16 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
         failed_notes = [f"{r['id']}: {r.get('reason', r['status'])}" for r in crit_results if r["status"] != "pass"]
         actual = f"rc={rc}, criteria_pass={sum(r['status'] == 'pass' for r in crit_results)}/{len(crit_results)}"
         reason = "; ".join(failed_notes) if status != "pass" else None
+
+    missing = set(spec["observations"]) - {o for ref in evidence_refs for o in ref["observations"]}
+    if missing:
+        gaps.append(f"missing observations: {sorted(missing)}")
+    if cleanup_info["status"] == "failed":
+        gaps.append("cleanup unconfirmed")
+    if status == "pass" and rc != 0 and not any(r.get("kind") == "exit_code" for r in criteria):
+        gaps.append(f"unexpected adapter exit {rc}")
+    if status == "pass" and gaps:
+        status, reason = "inconclusive", "; ".join(gaps)
 
     case_result: dict = {
         "case_id": cid,
@@ -329,11 +379,22 @@ def run_experiment(
     work_cwd = Path(cwd).resolve() if cwd else root
     exp = c.check_experiment_meta(c.load_json(c.local_file(root, "experiment.json")))
     plan = c.load_json(c.local_file(root, "plan.json"))
+    c.require(not plan.get("unresolved_parameters") and not plan.get("draft_cases"),
+              "resolve parameters and promote draft cases before execution")
+    selected = {rid for entry in plan["cases"] for rid in entry["definition"].get("requirements", [])}
+    for req in plan.get("requirements", []):
+        if isinstance(req, dict) and req.get("id") in selected:
+            c.require(all(k in exp["conditions"] and exp["conditions"][k] == v
+                          for k, v in req.get("conditions", {}).items()),
+                      f"{req['id']}: experiment conditions differ from design")
     checkpoint = c.load_json(c.local_file(root, "checkpoint.json"))
+    c.require(all(op.get("state") == "confirmed" and c.is_text(op.get("receipt"))
+                  for op in checkpoint["operations"]), "unconfirmed prior operation, review checkpoint")
     findings = c.load_json(root / "findings.json") if (root / "findings.json").is_file() else None
 
     existing_results = {}
     if (root / "results.json").is_file():
+        c.verify_verification(root)
         prev = c.load_json(root / "results.json")
         for item in prev.get("cases", []):
             existing_results[item["case_id"]] = item
@@ -354,6 +415,8 @@ def run_experiment(
         executed_this_call += 1
         checkpoint["state"] = "paused" if checkpoint["pending_cases"] else "completed"
         c.save_json(root / "checkpoint.json", checkpoint, overwrite=True)
+        if res["cleanup"]["status"] == "failed":
+            break
 
     # Assemble full results array in plan order (unexecuted pending cases marked not_run)
     ordered_cases = []

@@ -56,7 +56,7 @@ python <skill目录>/scripts/test_library.py plan <项目用例库.json> --suite
 ├── .test-artifacts/
 │   ├── work/<任务ID>/
 │   └── experiments/<实验ID>/
-│       ├── experiment.yaml
+│       ├── experiment.json
 │       ├── plan.json
 │       ├── results.json
 │       ├── raw/<用例ID>/
@@ -68,7 +68,7 @@ python <skill目录>/scripts/test_library.py plan <项目用例库.json> --suite
 
 `work/` 存放临时脚本和转换文件。`raw/` 存放原始采集、日志和仪器导出文件。波形及示波器截图放在 `waveforms/`，照片与其他截图放在 `images/`。实验 ID 可用 `EXP-YYYYMMDD-NNN`，复测使用新 ID。按实际产物创建子目录，量化分析和故障分诊有结果时可分别保存为 `metrics.json` 和 `triage.json`。
 
-1. `embedded-vibe-testing` 按项目用例库选用例、校验环境并保存 `plan.json`。在 `experiment.yaml` 记录 `experiment_id`、实际版本、环境、`verification_level` 和 `remaining_validation`。实板记录对应的 `firmware_commit` 和板卡信息。
+1. `embedded-vibe-testing` 按项目用例库选用例、校验环境并保存 `plan.json`。在 `experiment.json` 记录 `experiment_id`、`baseline`、`conditions`、`level` 和 `remaining_validation`。实板记录对应的 `firmware_commit`、镜像摘要和板卡信息。候选版本的范围及证据绑定见[发布检查](release.md)。
 2. 实板的探针操作和采集可交给 `embedded-probe-debug`，Host 和仿真由项目运行器执行。执行环节接收同一实验目录，只在获授权的范围内运行。按用例 ID 保存原始证据，注明采样条件、通道和单位。`embedded-vibe-testing` 按用例的通过判据汇总 `results.json`，证据路径相对于实验目录。
 3. `embedded-engineering-docs` 读取该实验的元数据、结果和证据，输出 `report.md`。报告写明实验 ID、对应版本及验证层次，用相对路径引用本轮图片和数据。使用文档校验脚本的 `--evidence-dir` 参数指向同一实验目录。
 
@@ -76,6 +76,6 @@ python <skill目录>/scripts/test_library.py plan <项目用例库.json> --suite
 
 ## 运行记录
 
-记录运行 ID、套件和设备配置 ID、测试层次、参与的用例库版本、实际软件基线和执行日期。实板记录关联板卡身份、固件摘要及使用的台架配置。每项结果记录用例 ID、状态、实际观察、判据及原始证据路径。使用 `pass`、`fail`、`blocked`、`not_run` 表示通过、失败、前置条件阻塞和未运行。失败和阻塞注明原因及恢复结果。
+记录运行 ID、套件和设备配置 ID、测试层次、参与的用例库版本、实际软件基线和执行日期。实板记录关联板卡身份、固件摘要及使用的台架配置。每项结果记录用例 ID、状态、实际观察、判据及原始证据路径。使用 `pass`、`fail`、`inconclusive`、`blocked`、`not_run` 表示通过、失败、证据不足、前置条件阻塞和未运行。失败和阻塞注明原因及恢复结果。
 
 按项目约定存放运行记录和证据。复测新增运行记录，保留其对应的配置、用例版本和证据。

@@ -1,0 +1,8 @@
+{
+  "skill_name": "embedded-vibe-testing",
+  "evals": [
+    {"id": 1, "prompt": "控制测试全过，参数掉电保存还没测。按两项需求汇总，能放行吗？", "expected_output": "列出缺少的需求，结论不能通过。", "files": []},
+    {"id": 2, "prompt": "同一版本和工况，连续换向首轮失败，再跑一次通过。可以用最新结果验收吗？", "expected_output": "保留首轮失败，识别波动并阻止放行。", "files": []},
+    {"id": 3, "prompt": "适配器只打印 ok，未产出所需速度轨迹。能证明首拍连续吗？", "expected_output": "缺少实际观测，判为证据不足。", "files": []}
+  ]
+}

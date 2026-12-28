@@ -10,6 +10,18 @@
 - **无人值守续跑与异常复测链**（`scripts/session.py`）：`checkpoint.json` 基线与未知终态守卫、`retest_of` 复测预算与首轮失败永久保留。
 - **多版本回归与覆盖矩阵**（`scripts/matrix.py`）：按 `(level, conditions)` 严格隔离、退化与 Flaky 用例识别、需求覆盖率统计。
 
+## 从漏测反例到发布检查
+
+按[用例演进与发布检查](references/release.md)维护独立的功能范围和用例库。先列缺口，再传入本轮全部实验。以下为合成协议示例，首条预期退出 1，后两条预期退出 0。重复演示时换一个新目录。
+
+```sh
+python -B -X utf8 scripts/release.py examples/release/scope.json examples/release/library.json
+python -B -X utf8 examples/release/demo.py demo-01
+python -B -X utf8 scripts/release.py examples/release/scope.json examples/release/library.json demo-01 --md gaps.md
+```
+
+从旧版升级时，草案、仅观测名相似的模板和缺判据的复用项都需重新核对。日志默认只证明 `stdout-log`，原始文件用 `artifacts` 绑定观测，必需的清理步骤要配置适配器。矩阵改为保留同一构建下最差结果，提交了需求清单却缺覆盖时将返回非零。
+
 ## 运行测试
 
 ```sh

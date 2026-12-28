@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "targets": {
+    "host-a": {"level": "host", "baseline": {"git_head": "abcdef1"}, "conditions": {"variant": "A"}}
+  },
+  "open_issues": [],
+  "requirements": [
+    {"id": "REQ-ENDPOINT", "title": "协议正负端点必须可区分", "priority": "P0", "source": "演示协议 §1", "checks": {"host-a": ["distinct-endpoints"]}}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "profiles": {"offline": {"title": "离线协议回放", "level": "host", "capabilities": ["run-host-tests"]}},
+  "cases": {
+    "distinct-endpoints": {
+      "title": "正负满量程编码区分", "level": "host", "requirements": ["REQ-ENDPOINT"],
+      "requires": ["run-host-tests"], "adapter": "encode", "observations": ["endpoint-codes"],
+      "preconditions": ["演示协议使用有符号八位输入，端点为 -128 和 127。"],
+      "steps": ["依次编码两个端点，保存两次编码结果。"],
+      "expected": ["对应八位补码 128 和 127，两个端点不重合。"],
+      "criteria": [
+        {"id": "negative", "kind": "field", "source": "raw/distinct-endpoints/codes.json", "field": "negative", "eq": 128},
+        {"id": "positive", "kind": "field", "source": "raw/distinct-endpoints/codes.json", "field": "positive", "eq": 127}
+      ],
+      "artifacts": [{"path": "raw/distinct-endpoints/codes.json", "observations": ["endpoint-codes"]}],
+      "evidence": ["保存两端的编码 JSON 和退出状态。"], "cleanup": []
+    }
+  },
+  "suites": {"protocol": {"title": "端点回归", "profile": "offline", "cases": ["distinct-endpoints"]}}
+}

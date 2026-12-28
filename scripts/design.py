@@ -37,7 +37,8 @@ def _validate_requirement_criteria(req: dict) -> list[dict]:
     """Identify missing thresholds, units, or conditions so AI never invents acceptance bounds."""
     unresolved = []
     rid = req["id"]
-    if not req.get("conditions"):
+    c.require(isinstance(req.get("conditions", {}), dict), f"{rid}: conditions must be an object")
+    if not req.get("conditions") or any(_is_unresolved(v) for v in req["conditions"].values()):
         unresolved.append({"requirement_id": rid, "field": "conditions", "reason": "缺少运行工况（如速率、负载、温度或供电）"})
     criteria = req.get("criteria")
     if not isinstance(criteria, list) or not criteria:
@@ -47,11 +48,8 @@ def _validate_requirement_criteria(req: dict) -> list[dict]:
         cid = crit.get("id", f"criterion-{idx}")
         kind = crit.get("kind", "field")
         if kind in ("field", "metric"):
-            has_bound = any(
-                not _is_unresolved(crit.get(k))
-                for k in ("min", "max", "eq", "neq", "in")
-            )
-            if not has_bound:
+            bounds = [crit[k] for k in ("min", "max", "eq", "neq", "in") if k in crit]
+            if not bounds or any(_is_unresolved(value) for value in bounds):
                 unresolved.append({"requirement_id": rid, "field": f"criteria.{cid}.threshold", "reason": "缺少明确上下限或目标值"})
             if kind == "metric" and _is_unresolved(crit.get("unit")):
                 unresolved.append({"requirement_id": rid, "field": f"criteria.{cid}.unit", "reason": "缺少物理单位"})
@@ -62,7 +60,7 @@ def _validate_requirement_criteria(req: dict) -> list[dict]:
 
 def _find_reusable_cases(library: dict, req: dict) -> list[str]:
     rid = req["id"]
-    req_levels = set(req.get("levels") or ([req["level"]] if "level" in req else list(c.LEVELS)))
+    req_levels = set(req.get("levels") or [req.get("level", "host")])
     req_obs = set(req.get("observations", []))
     matched = []
     for cid, case in library["cases"].items():
@@ -70,9 +68,7 @@ def _find_reusable_cases(library: dict, req: dict) -> list[str]:
             continue
         case_reqs = set(case.get("requirements", []))
         case_obs = set(case.get("observations", []))
-        if rid in case_reqs:
-            matched.append(cid)
-        elif req_obs and req_obs <= case_obs:
+        if rid in case_reqs and req_obs <= case_obs:
             matched.append(cid)
     return sorted(matched)
 
@@ -157,18 +153,28 @@ def design_from_requirements(
         for lvl in levels:
             if lvl not in reused_levels:
                 cid, defn = _draft_case(req, lvl, variant="nominal")
-                if cid not in working_lib["cases"]:
-                    working_lib["cases"][cid] = defn
-                    draft_cases[cid] = defn
+                c.require(cid not in working_lib["cases"], f"{rid}: draft ID collision {cid}")
+                working_lib["cases"][cid] = defn
+                draft_cases[cid] = defn
                 created_for_req.append(cid)
             if include_fault_cases and req.get("fault_check", False):
                 fcid, fdefn = _draft_case(req, lvl, variant="fault")
-                if fcid not in working_lib["cases"]:
+                if fcid in working_lib["cases"]:
+                    c.require(fcid in reused, f"{rid}: draft ID collision {fcid}")
+                else:
                     working_lib["cases"][fcid] = fdefn
                     draft_cases[fcid] = fdefn
-                created_for_req.append(fcid)
+                    created_for_req.append(fcid)
 
         all_for_req = list(dict.fromkeys(reused + created_for_req))
+        for cid in reused:
+            case = library["cases"][cid]
+            if any(rule not in case.get("criteria", []) for rule in req.get("criteria", [])) or any(
+                k in req and req[k] != case.get(k) for k in ("clock", "window_s")
+            ):
+                issue = {"requirement_id": rid, "field": cid, "reason": "复用前需核对并补齐判据、时钟或窗口"}
+                unresolved.append(issue)
+                req_unresolved.append(issue)
         for cid in all_for_req:
             if cid not in selected_case_ids:
                 selected_case_ids.append(cid)
@@ -191,9 +197,11 @@ def design_from_requirements(
     for pl in plans_by_layer.values():
         pl["requirements"] = reqs
         pl["unresolved_parameters"] = unresolved
+        pl["draft_cases"] = [cs["case_id"] for cs in pl["cases"] if cs["case_id"] in draft_cases]
 
-    ready = not unresolved and all(
-        cs["status"] == "eligible" for pl in plans_by_layer.values() for cs in pl["cases"]
+    ready = not unresolved and not draft_cases and all(
+        cs["status"] == "eligible" and c.is_text(cs["definition"].get("adapter"))
+        for pl in plans_by_layer.values() for cs in pl["cases"]
     )
     return {
         "version": c.SCHEMA_VERSION,
@@ -217,11 +225,11 @@ def main(argv=None) -> int:
     try:
         spec = c.load_json(args.requirements)
         library = lib.load_library(args.library)
-        avail = {x.strip() for x in args.capabilities.split(",") if x.strip()} if args.capabilities else None
+        avail = {x.strip() for x in args.capabilities.split(",") if x.strip()} if args.capabilities is not None else None
         result = design_from_requirements(spec, library, available_capabilities=avail)
         if args.out:
             c.save_json(args.out, result, overwrite=True)
-        if args.out_dir if hasattr(args, "out_dir") else args.out_plans:
+        if args.out_plans:
             out_dir = args.out_plans
             out_dir.mkdir(parents=True, exist_ok=True)
             for lvl, pl in result["plans_by_layer"].items():
