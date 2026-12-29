@@ -18,3 +18,16 @@ python -B -X utf8 scripts/vectors.py examples/vectors.json --out vectors.json
 ## 进入项目库
 
 输出是 `draft`。按 `template_source` 和 `row_id` 追溯来源，将有独立证据要求的行绑定到项目用例 ID，确认预期、授权与清理后，使用 [v2 规划与执行入口](../SKILL.md)。保存输入规格和结果，变更规则时重新评审行 ID 与对应关系。不要拿向量数量代替项目执行或发布证据。
+
+## 检查用例能否发现错误
+
+```sh
+python -B -X utf8 examples/faults.py full.json
+python -B -X utf8 scripts/effectiveness.py full.json
+python -B -X utf8 examples/faults.py reduced.json --omit-upper
+python -B -X utf8 scripts/effectiveness.py reduced.json
+```
+
+示例只对有独立预期的 21 行做对照，不把 14 行纯组合输入计入。三种合成故障分别为上限少一格、故障信号丢失、故障中错误使能。完整输入预期检出 3/3，去掉上端点后仅 2/3，最后一条命令预期退出 1。
+
+项目可提供独立离线记录 `source`、`expected`（行号到期望值）、`reference`（正确版本）及 `mutants`（错误变体名称到记录）。每份记录含 `outputs`（相同行号到实测值）或 `error`。按 JSON 值严格比较；浮点容差、单位转换应先按项目规则化为离散判定。`null` 视为缺失。正确版本不符时整组无效，不能用错误版之间的差异证明检出。工具仅对给定记录评分，不能独立证明模型、预期或输入来源真实。退出 0 表示全部已列变体都被检出，1 表示有遗漏、缺失或错误，2 表示输入无效。
