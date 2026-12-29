@@ -145,7 +145,11 @@ class RunnerSessionMatrixTests(unittest.TestCase):
             fail_adapter = {"ok": {"command": [sys.executable, "-c", "import sys; sys.exit(1)"]}}
             timeout_adapter = {"ok": {"command": [sys.executable, "-c", "import time; time.sleep(5)"], "timeout_s": 0.3}}
 
-            pl = _plan([("c1", _base_case("ok", reqs=["REQ-1"], timeout_s=0.3))])
+            # Only the timeout adapter gets a short deadline. A case-level
+            # override also times out ordinary Windows interpreter startup.
+            case = _base_case("ok", reqs=["REQ-1"])
+            del case["timeout_s"]
+            pl = _plan([("c1", case)])
 
             # Build v1.0 at rate 100 Hz -> pass
             e_b1 = runner.init_experiment(
@@ -156,7 +160,7 @@ class RunnerSessionMatrixTests(unittest.TestCase):
                 conditions={"rate_hz": 100},
                 remaining_validation=[],
             )
-            runner.run_experiment(e_b1, adapters=ok_adapter)
+            self.assertEqual(runner.run_experiment(e_b1, adapters=ok_adapter)['verdict'], 'pass')
 
             # Build v2.0 first attempt -> inconclusive (timeout), then retest -> pass (preserving first round!)
             e_b2_0 = runner.init_experiment(
@@ -168,7 +172,8 @@ class RunnerSessionMatrixTests(unittest.TestCase):
                 remaining_validation=[],
                 retest_budget=1,
             )
-            runner.run_experiment(e_b2_0, adapters=timeout_adapter)
+            first = runner.run_experiment(e_b2_0, adapters=timeout_adapter)
+            self.assertIn('timed out', first['cases'][0]['reason'])
             e_b2_1 = session.create_retest(e_b2_0, root / "E-V2-R1")
             runner.run_experiment(e_b2_1, adapters=ok_adapter)
 
@@ -191,7 +196,7 @@ class RunnerSessionMatrixTests(unittest.TestCase):
                 conditions={"rate_hz": 100},
                 remaining_validation=[],
             )
-            runner.run_experiment(e_b3_a, adapters=ok_adapter)
+            self.assertEqual(runner.run_experiment(e_b3_a, adapters=ok_adapter)['verdict'], 'pass')
             e_b3_b = runner.init_experiment(
                 root / "E-V3-B",
                 experiment_id="E-V3-B",
@@ -200,7 +205,7 @@ class RunnerSessionMatrixTests(unittest.TestCase):
                 conditions={"rate_hz": 100},
                 remaining_validation=[],
             )
-            runner.run_experiment(e_b3_b, adapters=fail_adapter)
+            self.assertEqual(runner.run_experiment(e_b3_b, adapters=fail_adapter)['verdict'], 'fail')
 
             # Build v3.0 at DIFFERENT condition (rate 200 Hz) -> MUST be isolated in separate group!
             e_other = runner.init_experiment(

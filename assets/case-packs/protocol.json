@@ -1,10 +1,11 @@
 {
   "id": "protocol",
   "title": "通信协议",
-  "revision": 1,
+  "revision": 2,
   "cases": {
     "protocol-frame-boundary": {
       "title": "分段、合并与不完整帧",
+      "failure_mode": "把单次接收长度当作帧边界导致合帧中的后续消息丢失",
       "area": "报文解析",
       "level": "host",
       "applies_to": "支持流式接收的报文解析器",
@@ -39,6 +40,7 @@
     },
     "protocol-field-endpoints": {
       "title": "正负端点与字节序对照",
+      "failure_mode": "内部编解码共享错误字节序，自身往返正确却与外部设备不兼容",
       "area": "字段编解码",
       "level": "host",
       "applies_to": "多字节或有符号协议字段",
@@ -72,6 +74,7 @@
     },
     "protocol-reply-order": {
       "title": "超时重试与乱序应答匹配",
+      "failure_mode": "事务编号复用后把过期应答交给另一请求",
       "area": "请求应答",
       "level": "host",
       "applies_to": "有事务标识或顺序约束的请求应答协议",

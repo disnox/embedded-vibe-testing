@@ -1,10 +1,11 @@
 {
   "id": "iot",
   "title": "物联网终端",
-  "revision": 1,
+  "revision": 2,
   "cases": {
     "iot-reconnect": {
       "title": "断网重连与会话恢复",
+      "failure_mode": "会话已失效但只重新连接而未恢复必要订阅",
       "area": "连接管理",
       "level": "simulation",
       "applies_to": "存在自动重连与订阅的终端",
@@ -41,6 +42,7 @@
     },
     "iot-offline-buffer": {
       "title": "离线缓存满与重连补发",
+      "failure_mode": "补发时以发送代替确认，二次断网后消息从队列消失",
       "area": "消息可靠性",
       "level": "simulation",
       "applies_to": "有离线队列或断点补发",
@@ -76,6 +78,7 @@
     },
     "iot-update-resume": {
       "title": "升级中断后的启动选择",
+      "failure_mode": "远程下载中断后把未完成的镜像标成可启动版本",
       "area": "远程升级",
       "level": "simulation",
       "applies_to": "支持远程升级及回退的终端",

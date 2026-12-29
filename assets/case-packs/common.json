@@ -1,7 +1,7 @@
 {
   "id": "common",
   "title": "嵌入式通用",
-  "revision": 1,
+  "revision": 2,
   "cases": {
     "common-range": {
       "title": "上下限及相邻值",
@@ -35,7 +35,8 @@
       "evidence": [
         "逐行保存输入、返回码、前后读回值及生效值。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "越界值被接受或限幅结果回绕到反向端点"
     },
     "common-signed": {
       "title": "符号与缩放往返",
@@ -68,7 +69,8 @@
       "evidence": [
         "原值、原始码、参考码、恢复值和逐点误差。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "负数缩放时先截断符号位导致往返失真"
     },
     "common-invalid": {
       "title": "无效输入无副作用",
@@ -102,7 +104,8 @@
       "evidence": [
         "原始输入、应答、状态差异和副作用计数。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "拒绝非法枚举后仍改变运行态"
     },
     "common-state-guard": {
       "title": "非法状态下的操作拒绝",
@@ -135,7 +138,8 @@
       "evidence": [
         "记录状态、动作次数及恢复后首个请求。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "未就绪时排队的受限动作在稍后意外执行"
     },
     "common-duplicate": {
       "title": "重复请求与幂等性",
@@ -168,7 +172,8 @@
       "evidence": [
         "请求标识、时间线、响应及实际动作计数。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "重试产生两次不可重复的副作用"
     },
     "common-reentry": {
       "title": "连续更新与中途重入",
@@ -202,7 +207,8 @@
       "evidence": [
         "事件与完成回调序列、实际生效请求和最终值。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "已经取消的旧回调覆盖最近请求"
     },
     "common-timeout": {
       "title": "超时前后及同拍竞争",
@@ -236,7 +242,8 @@
       "evidence": [
         "控制时钟、回调次数、终态与请求标识。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "迟到响应错误完成下一笔请求"
     },
     "common-tick-wrap": {
       "title": "计数器回绕时的间隔判断",
@@ -269,7 +276,8 @@
       "evidence": [
         "两组原始计数、展开后的时间和触发序列。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "用绝对计数大小比较导致跨零后定时器失效"
     },
     "common-deadline": {
       "title": "峰值负载的周期与截止时间",
@@ -306,7 +314,8 @@
       ],
       "cleanup": [
         "按台架规程恢复安全状态并核实回读。"
-      ]
+      ],
+      "failure_mode": "峰值并发负载下单次截止违约被平均周期掩盖"
     },
     "common-queue-full": {
       "title": "队列满载与恢复",
@@ -340,7 +349,8 @@
       "evidence": [
         "队列水位、全部编号、拒绝或丢弃计数。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "满队列的淘汰策略与实际交付顺序不一致"
     },
     "common-snapshot": {
       "title": "跨任务快照一致性",
@@ -374,7 +384,8 @@
       "evidence": [
         "保存调度交错点、世代号和快照字段。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "跨任务读取到两个更新世代拼接的快照"
     },
     "common-resource-cycle": {
       "title": "反复启动停止后的资源回收",
@@ -411,7 +422,8 @@
       ],
       "cleanup": [
         "按台架规程恢复安全状态并核实回读。"
-      ]
+      ],
+      "failure_mode": "取消路径遗留句柄使空闲资源持续减少"
     },
     "common-partial-init": {
       "title": "初始化失败后重试",
@@ -445,7 +457,8 @@
       "evidence": [
         "故障点、返回码、资源账目和重试结果。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "初始化中途失败遗漏逆序释放导致重试失败"
     },
     "common-reset-safe": {
       "title": "复位到就绪期间的输出约束",
@@ -483,7 +496,8 @@
       ],
       "cleanup": [
         "按台架规程恢复安全状态并核实回读。"
-      ]
+      ],
+      "failure_mode": "复位到初始化阶段产生非许可输出脉冲"
     },
     "common-config-migrate": {
       "title": "旧配置升级与缺省补齐",
@@ -516,7 +530,8 @@
       "evidence": [
         "输入镜像、迁移日志和逐字段差异。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "旧配置重复迁移使已换算字段再次被缩放"
     },
     "common-write-interrupt": {
       "title": "持久化写入中断的一致性",
@@ -553,7 +568,8 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
-      ]
+      ],
+      "failure_mode": "掉电后拼接了新旧两代记录"
     },
     "common-batch-atomic": {
       "title": "批量参数部分非法",
@@ -587,7 +603,8 @@
       "evidence": [
         "更新前后配置快照、错误字段和提交回执。"
       ],
-      "cleanup": []
+      "cleanup": [],
+      "failure_mode": "批量提交报错但前半段字段已生效"
     },
     "common-stale-data": {
       "title": "数据冻结、缺失及恢复",
@@ -622,7 +639,8 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
-      ]
+      ],
+      "failure_mode": "源时钟冻结时重复的旧样本仍被判为有效"
     },
     "common-fault-latch": {
       "title": "故障锁存与解除条件",
@@ -658,7 +676,8 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
-      ]
+      ],
+      "failure_mode": "故障仍存在时清除命令提前恢复输出"
     },
     "common-fault-priority": {
       "title": "双故障优先级与分步解除",
@@ -693,6 +712,2986 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
+      ],
+      "failure_mode": "撤销主故障后仍有效的次级保护被清除"
+    },
+    "common-zero-divisor": {
+      "title": "分母过零及无效结果传播",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "使用测量值作为分母的计算",
+      "failure_mode": "分母无效时沿用旧商且有效标志未清",
+      "pending_bindings": [
+        "最小有效分母",
+        "无效结果策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "divisor",
+        "quotient",
+        "valid",
+        "consumer"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "固定分子，从合法正值逼近零，加入零及允许的负分母",
+        "恢复正常分母，检查上下游有效标志"
+      ],
+      "expected": [
+        "按分母有效域分别检查输出与标志，非法结果不进入消费端，下一笔正常计算可恢复"
+      ],
+      "evidence": [
+        "输入序列、参考商、有效位及消费记录。"
+      ],
+      "cleanup": []
+    },
+    "common-nonfinite": {
+      "title": "非有限浮点数隔离",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "带浮点处理和输入合法性约束的模块",
+      "failure_mode": "仅用大小比较导致非数值穿过范围检查",
+      "pending_bindings": [
+        "异常值分类",
+        "拒绝策略",
+        "恢复条件"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "input-class",
+        "status",
+        "state",
+        "output"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "从相同状态分别送入有限值、非数值和正负无穷",
+        "每次之后再送相同有效样本"
+      ],
+      "expected": [
+        "无效输入按约定拒绝或替换，后续有效结果不受污染"
+      ],
+      "evidence": [
+        "浮点分类、状态差异和恢复输出。"
+      ],
+      "cleanup": []
+    },
+    "common-intermediate": {
+      "title": "中间乘积溢出",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "先乘后除的整数计算",
+      "failure_mode": "最终结果可表示但乘积提前截断",
+      "pending_bindings": [
+        "操作数位宽",
+        "舍入与饱和策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "factors",
+        "divisor",
+        "quotient"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "选择乘积在窄位宽内外而最终商均可表示的成对输入",
+        "与宽位参考逐行比较，并镜像有符号输入"
+      ],
+      "expected": [
+        "结果与经约定舍入的宽位参考一致，无提前截断或变号"
+      ],
+      "evidence": [
+        "操作数、宽位乘积、期望和实际商。"
+      ],
+      "cleanup": []
+    },
+    "common-accum-bias": {
+      "title": "微小增量累计偏差",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "分批积分或累计计量",
+      "failure_mode": "每步舍弃余量使小增量长期消失",
+      "pending_bindings": [
+        "最小可表示增量",
+        "累计长度",
+        "误差预算"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "increment",
+        "accumulator",
+        "residual"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "将同一总量分成一批和多批亚分辨率增量",
+        "记录每次累计结果并与高精度总量比较"
+      ],
+      "expected": [
+        "各分批方式误差不超预算，正负抵消后无额外偏置"
+      ],
+      "evidence": [
+        "分批向量、累计曲线、最终误差与余量。"
+      ],
+      "cleanup": []
+    },
+    "common-lookup": {
+      "title": "查表插值端点与非等距节点",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "使用校准表分段插值",
+      "failure_mode": "最后一个区间误用前段斜率",
+      "pending_bindings": [
+        "节点及标定值",
+        "插值与外推策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "query",
+        "segment",
+        "result"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "构造相邻斜率不同的非等距表",
+        "分别查询各节点、区间中点及末端外侧一格"
+      ],
+      "expected": [
+        "节点精确返回，段内对照独立插值，表外按策略限制或拒绝"
+      ],
+      "evidence": [
+        "标定表、段索引和各点参考误差。"
+      ],
+      "cleanup": []
+    },
+    "common-abs-min": {
+      "title": "有符号最小值取幅度",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "有符号输入转幅值或比较大小",
+      "failure_mode": "最负值直接取反后仍参与负数比较",
+      "pending_bindings": [
+        "整数位宽",
+        "不可表示幅值策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "signed-input",
+        "magnitude",
+        "status"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "输入零、最大正数、最小负数及相邻值",
+        "在较宽参考类型求幅值并检查排序或饱和"
+      ],
+      "expected": [
+        "幅值不会被当作负数，极值按规格饱和、扩宽或报错"
+      ],
+      "evidence": [
+        "记录原始位型、参考幅值和排序结果。"
+      ],
+      "cleanup": []
+    },
+    "common-window-start": {
+      "title": "滑窗预热与首个替换点",
+      "area": "输入与数值",
+      "level": "host",
+      "applies_to": "环形滑动平均或窗口统计",
+      "failure_mode": "未满窗时按整窗除或首次出窗删错值",
+      "pending_bindings": [
+        "窗长",
+        "未满窗策略",
+        "有效样本规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "sample",
+        "count",
+        "window-output"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "从空窗口注入一枚脉冲，其后送常值直至窗口绕回",
+        "逐拍按有效样本重新计算统计量"
+      ],
+      "expected": [
+        "预热有效性和首个淘汰点正确，之后输出与逐窗参考一致"
+      ],
+      "evidence": [
+        "原始序列、有效计数和逐窗参考结果。"
+      ],
+      "cleanup": []
+    },
+    "common-cancel-race": {
+      "title": "取消与完成同拍",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "支持取消的异步操作",
+      "failure_mode": "完成与取消各自回调并释放同一资源",
+      "pending_bindings": [
+        "取消优先级",
+        "终态通知契约"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "request",
+        "events",
+        "releases"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "固定同一请求，分别让取消先到、同拍和后到",
+        "再发第二个请求检查资源和回调归属"
+      ],
+      "expected": [
+        "每个请求只产生允许的终态和一次释放，新请求无旧通知"
+      ],
+      "evidence": [
+        "调度顺序、终态通知和资源释放清单。"
+      ],
+      "cleanup": []
+    },
+    "common-exit-order": {
+      "title": "层级状态切换的退出顺序",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "父子状态及进入退出钩子",
+      "failure_mode": "兄弟态切换错误释放父状态所持资源",
+      "pending_bindings": [
+        "状态层次",
+        "钩子顺序",
+        "共享资源归属"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "transition",
+        "callbacks",
+        "owner"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "从子态切换到兄弟态再跨父态切换",
+        "对照每次进入、退出及资源所有者"
+      ],
+      "expected": [
+        "只退出规定层级，共享祖先的资源不会被提前释放"
+      ],
+      "evidence": [
+        "完整钩子序列、父子路径和所有权变化。"
+      ],
+      "cleanup": []
+    },
+    "common-deferred-events": {
+      "title": "延迟事件重放",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "状态机可暂存暂不可处理的事件",
+      "failure_mode": "队列重放时跳过首个等待事件",
+      "pending_bindings": [
+        "暂存范围",
+        "重放顺序",
+        "过期策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "enqueued",
+        "expired",
+        "dispatched"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "在受限状态提交不同编号事件，穿插立即可处理事件",
+        "解除限制前使其中一个过期，再核对重放顺序"
+      ],
+      "expected": [
+        "仅重放仍有效的请求，顺序与次数符合暂存规则"
+      ],
+      "evidence": [
+        "原始编号、到期时刻和实际派发顺序。"
+      ],
+      "cleanup": []
+    },
+    "common-mode-fallback": {
+      "title": "模式切换失败回退",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "模式转换含多步准备和提交",
+      "failure_mode": "只恢复模式枚举而未恢复输出配置",
+      "pending_bindings": [
+        "模式表",
+        "失败回退目标",
+        "输出约束"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "mode",
+        "config",
+        "output"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "成功切换作对照",
+        "分别在准备和提交失败时读取模式、关联资源和下一次输出"
+      ],
+      "expected": [
+        "外部状态与实际配置一致，失败路径不暴露部分新模式"
+      ],
+      "evidence": [
+        "失败阶段、声明模式、有效配置和输出快照。"
+      ],
+      "cleanup": []
+    },
+    "common-edge-level": {
+      "title": "边沿事件与持续电平",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "以边沿触发一次动作的接口",
+      "failure_mode": "持续电平被每个周期当成新边沿",
+      "pending_bindings": [
+        "触发极性",
+        "保持时长",
+        "重新武装条件"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "level",
+        "edges",
+        "action-times"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "从非触发电平跳变并维持多拍",
+        "解除后重新触发，另以启动时已有效作对照"
+      ],
+      "expected": [
+        "每个有效边沿只触发约定次数，启动电平按独立规则处理"
+      ],
+      "evidence": [
+        "逐周期电平、武装位及动作时间。"
+      ],
+      "cleanup": []
+    },
+    "common-instance-isolation": {
+      "title": "多实例独立运行",
+      "area": "状态与事件",
+      "level": "host",
+      "applies_to": "同类驱动或服务可创建多个实例",
+      "failure_mode": "静态缓存导致一个实例的复位清除另一实例状态",
+      "pending_bindings": [
+        "独立字段",
+        "共享字段",
+        "重置作用域"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "instance",
+        "state",
+        "reset-scope"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "给两个实例写入不同标识和数据并交替运行",
+        "复位其中一个，继续读取另一实例并交换角色"
+      ],
+      "expected": [
+        "独立状态与单实例基线一致，共享变动只在声明范围内发生"
+      ],
+      "evidence": [
+        "并行与串行对照快照、复位目标。"
+      ],
+      "cleanup": []
+    },
+    "common-period-drift": {
+      "title": "周期相位累积漂移",
+      "area": "时间与调度",
+      "level": "simulation",
+      "applies_to": "要求固定相位的周期任务",
+      "failure_mode": "每轮从任务结束时重新计时导致累积漂移",
+      "pending_bindings": [
+        "基准周期",
+        "允许相位差",
+        "负载序列"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "release",
+        "duration",
+        "phase"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "设置交替长短耗时并运行多个周期",
+        "按首个释放时刻外推理想时刻，逐周期计算相位差"
+      ],
+      "expected": [
+        "相位误差不随执行耗时累计，最差偏差低于项目上限"
+      ],
+      "evidence": [
+        "理想与实际释放时间、相位误差序列。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-missed-ticks": {
+      "title": "任务停顿后的补调度",
+      "area": "时间与调度",
+      "level": "simulation",
+      "applies_to": "周期服务允许跳过或追赶执行",
+      "failure_mode": "暂停后集中补发历史动作造成执行风暴",
+      "pending_bindings": [
+        "暂停期",
+        "追赶上限",
+        "过期任务策略"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "missed",
+        "catchups",
+        "next-tick"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "让服务挂起跨过多个截止点",
+        "恢复后记录首批调度及下一正常周期"
+      ],
+      "expected": [
+        "补发或合并数量符合策略，过时动作不超过预算，恢复后回到规定节奏"
+      ],
+      "evidence": [
+        "挂起区间、补调度批次和下一释放点。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-clock-switch": {
+      "title": "时钟源切换期间的剩余延时",
+      "area": "时间与调度",
+      "level": "simulation",
+      "applies_to": "运行中支持动态变频",
+      "failure_mode": "变频后将旧计数直接当成新时钟周期",
+      "pending_bindings": [
+        "两档频率",
+        "切换延迟",
+        "计时误差"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "clock-rate",
+        "remaining",
+        "reference-time"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "定时途中分别升频和降频",
+        "以独立模型时钟测量实际剩余时间，与不变频对照"
+      ],
+      "expected": [
+        "延迟使用约定时间单位，切换前后不重复触发且误差受限"
+      ],
+      "evidence": [
+        "切换时间、分频配置、外部参考计时。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-timer-rearm": {
+      "title": "定时器回调内重新装载",
+      "area": "时间与调度",
+      "level": "host",
+      "applies_to": "支持回调重置的一次性定时器",
+      "failure_mode": "回调返回后旧清理代码删除新装载的定时器",
+      "pending_bindings": [
+        "重装规则",
+        "延时",
+        "释放时机"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "generation",
+        "deadline",
+        "callback"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "回调内用同一对象重装不同延时再返回",
+        "追踪下一到期点，随后取消并推进时钟"
+      ],
+      "expected": [
+        "新一轮到期时间独立于旧清理，取消后无多余回调"
+      ],
+      "evidence": [
+        "重装世代、预期时间与实际回调。"
+      ],
+      "cleanup": []
+    },
+    "common-clock-step": {
+      "title": "墙钟校准与单调时钟隔离",
+      "area": "时间与调度",
+      "level": "simulation",
+      "applies_to": "日历同步与相对定时并存",
+      "failure_mode": "墙钟回拨让相对超时无限延后",
+      "pending_bindings": [
+        "允许校时范围",
+        "定时依据",
+        "时间戳规则"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "wall-time",
+        "monotonic",
+        "fired"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "在固定倒计时中分别前拨和回拨墙钟",
+        "保持单调计时器匀速并捕获到期时刻"
+      ],
+      "expected": [
+        "相对超时按单调时间发生，日志按约定保留校时信息"
+      ],
+      "evidence": [
+        "双时钟对照和校时事件记录。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-irq-mask": {
+      "title": "中断屏蔽窗口的挂起处理",
+      "area": "时间与调度",
+      "level": "simulation",
+      "applies_to": "有临界段屏蔽和挂起中断",
+      "failure_mode": "解除屏蔽时无条件清标志吞掉待服务事件",
+      "pending_bindings": [
+        "屏蔽范围",
+        "合并语义",
+        "最长屏蔽时间"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "mask",
+        "pending",
+        "isr-entry"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "在临界段前、中、退出边界注入事件",
+        "解除屏蔽，核对挂起位与服务顺序"
+      ],
+      "expected": [
+        "中断按照合并规则得到处理，不丢必需事件，不超过延迟预算"
+      ],
+      "evidence": [
+        "中断触发、挂起状态、开关中断与服务时间。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-priority-inversion": {
+      "title": "优先级反转与锁持有时长",
+      "area": "并发与资源",
+      "level": "simulation",
+      "applies_to": "有优先级的抢占调度器与互斥锁",
+      "failure_mode": "中优先级负载使高优先级任务长期等待低优先级持锁者",
+      "pending_bindings": [
+        "任务优先级",
+        "继承策略",
+        "最大阻塞时长"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "priority",
+        "owner",
+        "wait-time"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "低优先级先持锁，高优先级申请，再引入中优先级负载",
+        "对照无负载时的等待时长和释放后优先级"
+      ],
+      "expected": [
+        "阻塞在预算内，继承与归还优先级符合调度规则"
+      ],
+      "evidence": [
+        "锁拥有者、有效优先级和阻塞时间线。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-lock-order": {
+      "title": "多锁交叉请求进度",
+      "area": "并发与资源",
+      "level": "simulation",
+      "applies_to": "任务需同时获取多个共享资源",
+      "failure_mode": "两个任务以相反次序持有部分资源形成循环等待",
+      "pending_bindings": [
+        "锁次序",
+        "等待预算",
+        "超时回退动作"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "locks",
+        "wait-graph",
+        "completions"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "让两个任务各运行到第二次申请前再交错推进",
+        "以虚拟时钟上限停止并记录等待图"
+      ],
+      "expected": [
+        "无持续等待环，超时路径释放已持有资源，正常请求随后能完成"
+      ],
+      "evidence": [
+        "调度点、等待关系、超时和释放记录。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-sem-wakeup": {
+      "title": "检查与入睡之间的唤醒",
+      "area": "并发与资源",
+      "level": "simulation",
+      "applies_to": "等待标志或信号量的消费者",
+      "failure_mode": "先检查后睡眠的间隙丢失生产者通知",
+      "pending_bindings": [
+        "通知保存语义",
+        "等待窗口",
+        "唤醒次数"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "publish",
+        "sleep",
+        "consume"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "把一次发布插入检查前、检查和挂起之间、挂起后",
+        "不再发布第二次，观察是否按时消费"
+      ],
+      "expected": [
+        "每个应保存的通知都在期限内被消费，不依赖下一通知唤醒"
+      ],
+      "evidence": [
+        "发布与阻塞边界、唤醒次数和消费结果。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-pool-exhaust": {
+      "title": "固定对象池耗尽与复用",
+      "area": "并发与资源",
+      "level": "host",
+      "applies_to": "固定容量的对象或描述符池",
+      "failure_mode": "耗尽时返回仍在使用的块",
+      "pending_bindings": [
+        "可用块数",
+        "耗尽行为",
+        "所有权规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "live-ids",
+        "allocations",
+        "contents"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "分配至满并检查每块唯一标记",
+        "多申请一次，释放中间块再申请，核对其他存活块"
+      ],
+      "expected": [
+        "耗尽明确失败或背压，新申请只使用可用块，既有数据不变"
+      ],
+      "evidence": [
+        "存活集合、块标识及逐块校验结果。"
+      ],
+      "cleanup": []
+    },
+    "common-partial-alloc": {
+      "title": "扩容失败保留原数据",
+      "area": "并发与资源",
+      "level": "host",
+      "applies_to": "支持缓冲区动态扩容",
+      "failure_mode": "扩容失败后旧指针丢失或长度先被更新",
+      "pending_bindings": [
+        "初始长度",
+        "目标长度",
+        "失败所有权"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "buffer-size",
+        "data",
+        "owners"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "填充已知原数据并使扩容分配失败",
+        "读取原数据后撤销注入再扩容"
+      ],
+      "expected": [
+        "失败时原内容和长度按约定保持，重试成功且资源账目平衡"
+      ],
+      "evidence": [
+        "扩容前后数据摘要、容量和释放记录。"
+      ],
+      "cleanup": []
+    },
+    "common-stack-margin": {
+      "title": "最深调用与中断嵌套下栈余量",
+      "area": "并发与资源",
+      "level": "board",
+      "applies_to": "有独立任务栈和中断栈的目标",
+      "failure_mode": "只测空载任务栈遗漏中断嵌套峰值",
+      "pending_bindings": [
+        "栈预算",
+        "最大合法嵌套",
+        "停止水位"
+      ],
+      "requires": [
+        "controlled-bench",
+        "stack-monitor"
+      ],
+      "observations": [
+        "task-watermark",
+        "irq-watermark",
+        "nesting"
+      ],
+      "preconditions": [
+        "只在授权隔离台架上测试，核对固件和保护限值，先确认停止条件与安全恢复流程。"
+      ],
+      "steps": [
+        "记录空载水位",
+        "在批准的最深调用路径叠加合法中断，触达停止水位立即终止",
+        "分别回读各栈峰值"
+      ],
+      "expected": [
+        "各栈余量满足独立预算，保护边界无异常，监测窗口覆盖峰值"
+      ],
+      "evidence": [
+        "栈配置、调用路径、嵌套深度和各栈最小余量。"
+      ],
+      "cleanup": [
+        "终止受控激励，恢复台架配置并回读确认安全状态。"
+      ]
+    },
+    "common-ring-span": {
+      "title": "环形缓冲区跨尾部批量读写",
+      "area": "并发与资源",
+      "level": "host",
+      "applies_to": "支持不连续内存段的环形缓冲",
+      "failure_mode": "跨尾拆段时第二段起点偏移一字节",
+      "pending_bindings": [
+        "容量",
+        "批量返回语义",
+        "读写粒度"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "head",
+        "tail",
+        "bytes"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "移动读写位置至末端附近，批量写入带序号数据跨尾再分批读取",
+        "与线性参考队列逐字节比较"
+      ],
+      "expected": [
+        "长度、可用空间及返回内容与参考一致，不遗漏首尾字节"
+      ],
+      "evidence": [
+        "每次操作的指针、长度和字节序列。"
+      ],
+      "cleanup": []
+    },
+    "common-shutdown-drain": {
+      "title": "停机时异步工作排空",
+      "area": "并发与资源",
+      "level": "simulation",
+      "applies_to": "任务关闭前有未完成的后台工作",
+      "failure_mode": "工作线程在资源释放后访问已关闭对象",
+      "pending_bindings": [
+        "关停顺序",
+        "在途处理策略",
+        "等待预算"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "jobs",
+        "resource-life",
+        "shutdown"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "阻塞最后一个工作项并发起停机",
+        "放开工作项并在停机中再次提交，随后重启"
+      ],
+      "expected": [
+        "接收截止点明确，释放后没有旧工作访问，重启时无幽灵任务"
+      ],
+      "evidence": [
+        "工作标识、访问事件和资源生命周期。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-watchdog-vote": {
+      "title": "多任务看门狗健康投票",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "由多个任务共同决定是否喂狗",
+      "failure_mode": "上一个窗口的存活标记掩盖本轮任务停滞",
+      "pending_bindings": [
+        "必需任务集合",
+        "投票窗口",
+        "复位期限"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "heartbeat",
+        "feed",
+        "reset"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "所有任务投票完成一轮",
+        "下一轮依次冻结一个必需任务而其余任务继续运行，再对照冻结非必需任务"
+      ],
+      "expected": [
+        "仅当前窗口满足投票条件才刷新，缺票按规定超时复位并能定位任务"
+      ],
+      "evidence": [
+        "各窗口投票位图、刷新时刻与复位原因。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-debounce-fault": {
+      "title": "间歇故障计数与去抖",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "要求连续异常若干次才置位",
+      "failure_mode": "间断异常被当作连续异常累加",
+      "pending_bindings": [
+        "连续次数",
+        "正常样本处理",
+        "采样间隔"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "samples",
+        "counter",
+        "trip"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "在阈值前插入正常样本并重新累计",
+        "与完整连续异常串和短脉冲对照"
+      ],
+      "expected": [
+        "首次故障时刻与规定的连续计数一致，正常插入点按规则重置或衰减"
+      ],
+      "evidence": [
+        "逐拍输入、滤波计数和故障边沿。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-sensor-disagree": {
+      "title": "冗余通道分歧仲裁",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "冗余传感器或多源估计",
+      "failure_mode": "单路失真时继续平均全部通道掩盖故障",
+      "pending_bindings": [
+        "允许偏差",
+        "仲裁优先级",
+        "切换条件"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "channels",
+        "winner",
+        "alarm",
+        "output"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "两路一致建立基线",
+        "轮流使一路产生偏差并跨过判别限，最后恢复一致"
+      ],
+      "expected": [
+        "分歧告警、可信源与最终输出符合仲裁表，恢复过程无越限跳变"
+      ],
+      "evidence": [
+        "多通道输入与各阶段目标选择表。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-fault-log": {
+      "title": "首故障快照保持",
+      "area": "故障与恢复",
+      "level": "host",
+      "applies_to": "保留首次触发原因或冻结帧",
+      "failure_mode": "后续告警覆盖最初失效现场",
+      "pending_bindings": [
+        "首故障定义",
+        "冻结字段",
+        "清除时机"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "events",
+        "latch",
+        "snapshot"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "构造可区分的首次输入和后续多次告警",
+        "读取冻结帧，清除后以新故障重新触发"
+      ],
+      "expected": [
+        "首帧在规定生命周期内不变，清除后记录新的首帧"
+      ],
+      "evidence": [
+        "首次输入、后续事件及各次读取原文。"
+      ],
+      "cleanup": []
+    },
+    "common-retry-budget": {
+      "title": "故障重试耗尽与复位",
+      "area": "故障与恢复",
+      "level": "simulation",
+      "applies_to": "失败后自动重试并降级",
+      "failure_mode": "重新入队时重置次数导致永久重试",
+      "pending_bindings": [
+        "重试预算",
+        "重置条件",
+        "降级动作"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "attempts",
+        "reason",
+        "mode"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "连续注入失败至预算耗尽再延长观察",
+        "执行合法恢复后再次制造短故障"
+      ],
+      "expected": [
+        "首次失败与重试次数分别符合约定，耗尽后停止并降级，恢复后预算正确"
+      ],
+      "evidence": [
+        "各次尝试原因、间隔、预算余量与降级事件。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-stream-loss": {
+      "title": "序号缺口与重复分类",
+      "area": "通信与数据流",
+      "level": "host",
+      "applies_to": "带有限位序号的连续流",
+      "failure_mode": "重复包抵消丢包导致总数相等却误判正常",
+      "pending_bindings": [
+        "序号模数",
+        "允许乱序窗口",
+        "重复处理"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "sequence",
+        "missing",
+        "duplicates",
+        "order"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "构造连续流并删除一帧、重复另一帧使长度不变",
+        "在回绕处交换相邻帧并重放"
+      ],
+      "expected": [
+        "逐个识别缺失、重复和乱序位置，合法回绕不计为丢失"
+      ],
+      "evidence": [
+        "原始序号与注入清单、逐类计数和缺失区间。"
+      ],
+      "cleanup": []
+    },
+    "common-backpressure": {
+      "title": "慢接收端反压传播",
+      "area": "通信与数据流",
+      "level": "simulation",
+      "applies_to": "支持流控或反压的生产链",
+      "failure_mode": "下游已满仍持续发送或水位降低后永久停发",
+      "pending_bindings": [
+        "高低水位",
+        "源端暂停延迟",
+        "允许在途量"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "watermark",
+        "flow-control",
+        "in-flight"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "逐步降低消费速率至高水位",
+        "记录流控后在途量，再提升速率至低水位"
+      ],
+      "expected": [
+        "暂停与恢复符合水位规则，在途量受限且队列最终可排空"
+      ],
+      "evidence": [
+        "输入消费速率、流控边沿及各级缓冲深度。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-disconnect-epoch": {
+      "title": "重连隔离旧会话数据",
+      "area": "通信与数据流",
+      "level": "simulation",
+      "applies_to": "断开重连后复用同一通道",
+      "failure_mode": "旧连接残留字节污染新会话首条数据",
+      "pending_bindings": [
+        "会话边界",
+        "残留数据策略",
+        "就绪条件"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "epoch",
+        "buffered",
+        "delivered"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "使旧会话保留部分接收数据后断开",
+        "新会话从已知首条开始，插入旧代延迟通知"
+      ],
+      "expected": [
+        "按会话策略隔离残留，新数据完整且回调归属正确"
+      ],
+      "evidence": [
+        "连接世代、缓冲快照和新会话交付内容。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-tx-completion": {
+      "title": "发送完成与线路空闲区分",
+      "area": "通信与数据流",
+      "level": "simulation",
+      "applies_to": "发送缓存与物理发送完成分离",
+      "failure_mode": "缓存清空即撤销发送使能截断尾字节",
+      "pending_bindings": [
+        "释放依据",
+        "切换时刻",
+        "帧尾宽度"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "buffer-empty",
+        "wire-idle",
+        "direction"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "分别发送短帧和跨缓存长帧",
+        "对齐缓存空、线路空闲与方向切换事件"
+      ],
+      "expected": [
+        "最终数据位完整传输，切换时间与完成通知满足接口定义"
+      ],
+      "evidence": [
+        "尾部位流与使能、完成事件对齐记录。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-channel-fairness": {
+      "title": "多通道带宽公平性",
+      "area": "通信与数据流",
+      "level": "simulation",
+      "applies_to": "不同优先级流量共享链路",
+      "failure_mode": "高频遥测持续抢占使低频状态永久饥饿",
+      "pending_bindings": [
+        "各类流量预算",
+        "最大服务间隔",
+        "突发上限"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "channel-id",
+        "enqueue",
+        "send-time"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "分别测量各通道独占服务",
+        "注入允许的最大突发并发流，再撤除高频流"
+      ],
+      "expected": [
+        "各通道最差服务间隔和吞吐满足保证，无通道无限等待"
+      ],
+      "evidence": [
+        "每通道带宽、等待分布及最长空档。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-image-target": {
+      "title": "升级目标匹配",
+      "area": "固件升级",
+      "level": "host",
+      "applies_to": "不同硬件修订使用差异固件",
+      "failure_mode": "只匹配系列号就接受不兼容的板卡版本",
+      "pending_bindings": [
+        "适配矩阵",
+        "机型字段",
+        "拒绝阶段"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "hardware",
+        "descriptor",
+        "decision",
+        "slot"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "制作匹配、相同系列不同修订和未知目标的合成描述符",
+        "分别送给离线兼容判定"
+      ],
+      "expected": [
+        "仅允许矩阵中的组合进入安装，拒绝时不修改活动槽位"
+      ],
+      "evidence": [
+        "合成描述符、兼容性结果和前后槽位。"
+      ],
+      "cleanup": []
+    },
+    "common-image-size": {
+      "title": "固件分区容量边界",
+      "area": "固件升级",
+      "level": "host",
+      "applies_to": "镜像含头部和对齐填充",
+      "failure_mode": "只计算有效载荷导致最后一页跨越分区",
+      "pending_bindings": [
+        "分区容量",
+        "头部长度",
+        "对齐规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "payload",
+        "padded-size",
+        "write-ranges"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "构造含开销后恰好可放、越界一字节和对齐后溢出的模型镜像",
+        "记录目标写入区间"
+      ],
+      "expected": [
+        "按完整占用校验，非法布局在写入前拒绝，合法写入不跨界"
+      ],
+      "evidence": [
+        "计算尺寸、允许范围与模拟写入区间。"
+      ],
+      "cleanup": []
+    },
+    "common-image-progress": {
+      "title": "更新进度与已落盘内容一致",
+      "area": "固件升级",
+      "level": "simulation",
+      "applies_to": "分段更新有进度断点",
+      "failure_mode": "断点领先实际写入导致恢复后跳过块",
+      "pending_bindings": [
+        "分块大小",
+        "断点保存顺序",
+        "恢复偏移定义"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "block",
+        "checkpoint",
+        "persisted"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "在数据落盘前和落盘后分别模拟重置",
+        "按记录恢复，比较最终逐块内容"
+      ],
+      "expected": [
+        "恢复从可证明完成的边界继续，最终镜像无空洞和重复偏移"
+      ],
+      "evidence": [
+        "每个重置点的记录偏移和块内容对照。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-trial-boot": {
+      "title": "试运行确认与失败预算",
+      "area": "固件升级",
+      "level": "simulation",
+      "applies_to": "支持候选镜像试运行和回退",
+      "failure_mode": "刚进入启动流程就确认新版本掩盖自检失败",
+      "pending_bindings": [
+        "确认信号",
+        "试运行次数",
+        "回退条件"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "slot",
+        "attempts",
+        "health",
+        "confirmation"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "模拟候选启动后自检失败或未确认复位",
+        "耗尽试用次数，再以自检成功作对照"
+      ],
+      "expected": [
+        "只有满足确认条件才成为稳定版本，连续失败后选择规定可用版本"
+      ],
+      "evidence": [
+        "槽位选择、剩余预算、自检与确认时间。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-upgrade-data": {
+      "title": "回退后配置可读性",
+      "area": "固件升级",
+      "level": "simulation",
+      "applies_to": "升级改变配置格式且支持回退",
+      "failure_mode": "新固件不可逆写回配置导致旧版本回退即失效",
+      "pending_bindings": [
+        "数据格式版本",
+        "迁移提交点",
+        "回退兼容规则"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "schema",
+        "active-version",
+        "fields"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "以旧配置进入候选版本并修改允许字段",
+        "候选未确认时触发模型回退，读取旧版本配置"
+      ],
+      "expected": [
+        "旧版可读取约定数据或进入规定的明确恢复流程，不静默使用错误单位"
+      ],
+      "evidence": [
+        "两版读取结果、配置版本及迁移前后镜像。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-slow-drift": {
+      "title": "长时间稳态输出漂移",
+      "area": "可靠性与耐久",
+      "level": "simulation",
+      "applies_to": "固定输入要求长期稳定的估计器",
+      "failure_mode": "短时合格但内部偏置导致后段持续偏离",
+      "pending_bindings": [
+        "预热窗口",
+        "运行长度",
+        "漂移上限"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "reference",
+        "output",
+        "reset-count"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "预热后维持相同输入分段记录",
+        "在中段加入允许的小扰动并撤除，比较前后相同工况"
+      ],
+      "expected": [
+        "窗口均值变化、峰值和恢复残差各自在预算内，无未报告复位"
+      ],
+      "evidence": [
+        "分段原始样本、窗口统计和漂移斜率。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-log-rotation": {
+      "title": "日志滚动保留与空间回收",
+      "area": "可靠性与耐久",
+      "level": "host",
+      "applies_to": "按容量轮换的持久日志",
+      "failure_mode": "轮换后最新告警丢失或首尾拼成错误记录",
+      "pending_bindings": [
+        "最大容量",
+        "保留策略",
+        "记录完整性规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "event-ids",
+        "retained",
+        "bytes-used"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "生成编号记录跨越多个轮换点，在边界写入不同长度事件",
+        "重新打开日志并对账"
+      ],
+      "expected": [
+        "容量不超限，保留集合与顺序正确，每条保留记录可独立解析"
+      ],
+      "evidence": [
+        "输入清单、每次轮换的文件长度和解码结果。"
+      ],
+      "cleanup": []
+    },
+    "common-soak-burst": {
+      "title": "重复峰值后的积压消退",
+      "area": "可靠性与耐久",
+      "level": "simulation",
+      "applies_to": "持续服务有间歇峰值负载",
+      "failure_mode": "每轮峰值后残留少量工作导致长期积压",
+      "pending_bindings": [
+        "峰值持续时间",
+        "空闲窗口",
+        "恢复水位"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "arrivals",
+        "completions",
+        "backlog"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "按规格重复峰值和空闲循环，逐轮在相同相位采样",
+        "最后停止输入并等待排空"
+      ],
+      "expected": [
+        "空闲末端水位在预算内，最后一轮可在约定时间内排空"
+      ],
+      "evidence": [
+        "各轮到达量、完成量、剩余工作和最终排空时间。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-wear-balance": {
+      "title": "写入热点与磨损分布",
+      "area": "可靠性与耐久",
+      "level": "simulation",
+      "applies_to": "循环复用多个存储单元",
+      "failure_mode": "固定元数据页被频繁擦写形成寿命热点",
+      "pending_bindings": [
+        "可用页集合",
+        "轮换规则",
+        "擦写预算"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "page",
+        "erase-count",
+        "latest"
+      ],
+      "preconditions": [
+        "冻结模型、起始快照和时基，确认故障注入与恢复点。"
+      ],
+      "steps": [
+        "用存储模型重复更新同一热点参数",
+        "跨过多轮轮换后按页统计擦写次数并验证读回"
+      ],
+      "expected": [
+        "每页峰值和分布满足耐久预算，最新数据始终可读"
+      ],
+      "evidence": [
+        "按页擦写直方图、轮换点和最后读回内容。"
+      ],
+      "cleanup": [
+        "清除模拟激励并恢复模型快照。"
+      ]
+    },
+    "common-golden-replay": {
+      "title": "历史输入差分与预期变更",
+      "area": "版本回归",
+      "level": "host",
+      "applies_to": "保留稳定行为的版本演进",
+      "failure_mode": "修复局部功能时改变其他稳定字段",
+      "pending_bindings": [
+        "输入基线",
+        "允许差异字段",
+        "容差"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "reference",
+        "candidate",
+        "delta"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "在两个版本用相同起点重放固定记录",
+        "分开比较允许变化字段和其余输出，并定位首次差异"
+      ],
+      "expected": [
+        "未授权字段保持参考行为，授权字段仍须满足新版明确预期"
+      ],
+      "evidence": [
+        "版本身份、输入摘要和首个差异位置。"
+      ],
+      "cleanup": []
+    },
+    "common-feature-off": {
+      "title": "裁剪构建的功能隔离",
+      "area": "版本回归",
+      "level": "host",
+      "applies_to": "可选功能支持关闭构建",
+      "failure_mode": "关闭功能后公共入口仍报告可用并留下副作用",
+      "pending_bindings": [
+        "编译开关",
+        "保留接口",
+        "关闭语义"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "features",
+        "response",
+        "effects"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "对打开和关闭配置运行相同初始化与请求",
+        "对照能力上报、回调和保留功能结果"
+      ],
+      "expected": [
+        "关闭态声明与行为一致，既有无关接口不受影响"
+      ],
+      "evidence": [
+        "两组构建选项、能力列表及行为差异。"
+      ],
+      "cleanup": []
+    },
+    "common-layout-budget": {
+      "title": "链接布局与保留区回归",
+      "area": "版本回归",
+      "level": "host",
+      "applies_to": "固件有固定内存布局和保留区",
+      "failure_mode": "总容量未超但某个段占用引导或参数保留区",
+      "pending_bindings": [
+        "链接映射",
+        "段预算",
+        "保留区边界"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "sections",
+        "reserved",
+        "usage"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "读取两版链接映射并展开每段起止地址",
+        "检查区间交叠、对齐和容量，再用合成越界映射复核检查器"
+      ],
+      "expected": [
+        "所有段落在许可范围且无非法重叠，越界样本能定位到具体段"
+      ],
+      "evidence": [
+        "构建配置、地址区间、预算差与冲突段名。"
+      ],
+      "cleanup": []
+    },
+    "common-client-compat": {
+      "title": "旧客户端调用新接口",
+      "area": "版本回归",
+      "level": "host",
+      "applies_to": "对既有调用方承诺兼容",
+      "failure_mode": "新加可选字段缺省值改变旧调用行为",
+      "pending_bindings": [
+        "历史调用契约",
+        "默认参数",
+        "弃用规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "request",
+        "defaults",
+        "response"
+      ],
+      "preconditions": [
+        "使用可复位的隔离夹具，固定输入及参考实现版本。"
+      ],
+      "steps": [
+        "按旧调用样本省略新增字段并传入历史省略组合",
+        "与显式默认值和新版完整调用对照"
+      ],
+      "expected": [
+        "兼容调用保留既定结果和副作用，不兼容项按版本策略明示"
+      ],
+      "evidence": [
+        "调用版本、实际解析的默认值和可观察输出差异。"
+      ],
+      "cleanup": []
+    },
+    "common-boot-cause": {
+      "title": "复位源首读与跨次残留",
+      "area": "启动与恢复",
+      "level": "simulation",
+      "applies_to": "多个复位源共享粘滞原因寄存器",
+      "failure_mode": "先清后读导致复位原因丢失，或上次遗留位掩盖新原因。",
+      "pending_bindings": [
+        "复位源有效位",
+        "标志清除语义",
+        "各次预期原因集合"
+      ],
+      "requires": [
+        "run-simulation",
+        "reset-model"
+      ],
+      "observations": [
+        "reset-event",
+        "raw-cause",
+        "saved-cause",
+        "clear-mask"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型可无副作用地记录首次寄存器访问。"
+      ],
+      "steps": [
+        "从干净快照分别模拟上电和软件复位。",
+        "在同一模型连续触发上电、软件和外部复位，对照原因首读与清除动作。"
+      ],
+      "expected": [
+        "记录与每次有效原因集合一致，旧标志按规定消除且无关位不变。"
+      ],
+      "evidence": [
+        "复位事件、首次读值、保存结果与清除掩码。"
+      ],
+      "cleanup": [
+        "撤销复位注入并清空模拟事件。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-boot-straps": {
+      "title": "启动选择脚锁存与复用",
+      "area": "启动与恢复",
+      "level": "simulation",
+      "applies_to": "启动选择脚在锁存后切换功能",
+      "failure_mode": "软件在管脚复用后重新读取电平，误选启动入口。",
+      "pending_bindings": [
+        "合法引脚组合",
+        "锁存条件",
+        "组合与启动入口映射"
+      ],
+      "requires": [
+        "run-simulation",
+        "strap-model"
+      ],
+      "observations": [
+        "strap-level",
+        "latched-mode",
+        "pin-function",
+        "boot-entry"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "各模拟入口有独立标记。"
+      ],
+      "steps": [
+        "按合法组合启动，记录锁存值。",
+        "锁存后变更外部电平并复用管脚，检查当前入口。",
+        "按变更后的组合重新复位并检查新入口。"
+      ],
+      "expected": [
+        "本轮入口只取决于锁存组合；下次复位按新组合选择入口。"
+      ],
+      "evidence": [
+        "选择脚轨迹、锁存值、复用状态和实际入口。"
+      ],
+      "cleanup": [
+        "解除选择脚电平强制并恢复复用关系。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-boot-clock-source": {
+      "title": "启动时主时钟不可用的路径选择",
+      "area": "启动与恢复",
+      "level": "simulation",
+      "applies_to": "有备用时钟或规定缺钟时停机的平台",
+      "failure_mode": "主源未就绪却被选中，或降级后软件仍报告主源频率。",
+      "pending_bindings": [
+        "主备时钟和分频表",
+        "降级或停机规则",
+        "就绪条件"
+      ],
+      "requires": [
+        "run-simulation",
+        "clock-tree-model"
+      ],
+      "observations": [
+        "osc-ready",
+        "clock-mux",
+        "active-clock",
+        "reported-clock",
+        "boot-mode"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型能独立读取实际时钟树及软件声明。"
+      ],
+      "steps": [
+        "正常启动记录选源与分频作为对照。",
+        "屏蔽主源就绪信号，检查实际选源、软件声明及业务就绪位。",
+        "撤销屏蔽后冷启动复核默认路径。"
+      ],
+      "expected": [
+        "不使用未就绪源；允许降级时软件声明与实际备用时钟一致，规定停机时业务不得就绪。"
+      ],
+      "evidence": [
+        "源有效位、时钟树、软件声明及启动分支。"
+      ],
+      "cleanup": [
+        "解除时钟源屏蔽并恢复基准分频。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-boot-vector-route": {
+      "title": "启动交接后的中断入口归属",
+      "area": "启动与恢复",
+      "level": "simulation",
+      "applies_to": "启动过程切换向量表或中断重映射",
+      "failure_mode": "应用已运行但中断仍跳转至上一阶段入口。",
+      "pending_bindings": [
+        "交接路径",
+        "向量映射表",
+        "可模拟的中断源"
+      ],
+      "requires": [
+        "run-simulation",
+        "vector-model"
+      ],
+      "observations": [
+        "boot-stage",
+        "vector-map",
+        "interrupt-source",
+        "handler-tag"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "两阶段处理入口可独立辨认。"
+      ],
+      "steps": [
+        "从独立应用入口启动后逐个模拟选定中断。",
+        "走完整交接路径，在应用就绪后重复同一组中断并核对入口。"
+      ],
+      "expected": [
+        "中断逐项命中应用指定入口，不误入旧表或默认分支。"
+      ],
+      "evidence": [
+        "阶段、向量映射、触发源与处理入口轨迹。"
+      ],
+      "cleanup": [
+        "撤销模拟中断并复原映射。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-warm-reset-peripheral": {
+      "title": "热复位后外设重新接管",
+      "area": "启动与恢复",
+      "level": "simulation",
+      "applies_to": "处理器和外设复位域分离的平台",
+      "failure_mode": "驱动误认为外设已复位，首笔操作消费遗留事件或走错通道。",
+      "pending_bindings": [
+        "复位域表",
+        "重建及保留字段",
+        "首笔操作预期"
+      ],
+      "requires": [
+        "run-simulation",
+        "reset-domain-model"
+      ],
+      "observations": [
+        "reset-domain",
+        "peripheral-before",
+        "peripheral-after",
+        "first-operation"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型可独立设置外设挂起状态。"
+      ],
+      "steps": [
+        "冷启动记录外设配置及首笔操作。",
+        "预置另一合法通道和遗留事件，仅复位处理器。",
+        "接管后复读配置并重复首笔操作。"
+      ],
+      "expected": [
+        "按规定重建和保留各字段，首笔操作不误用旧通道或残留事件。"
+      ],
+      "evidence": [
+        "复位域图、接管前后配置与首笔操作路由。"
+      ],
+      "cleanup": [
+        "清除外设预置及挂起状态。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-storage-blank": {
+      "title": "空白介质首次装载",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "初始为擦除态的配置存储",
+      "failure_mode": "将擦除图样当作有效记录，或每次挂载都初始化介质。",
+      "pending_bindings": [
+        "擦除图样",
+        "默认值清单",
+        "初始化写入规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "media-image",
+        "loaded-settings",
+        "write-trace",
+        "record-state"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "准备空白镜像和非默认合法对照镜像。"
+      ],
+      "steps": [
+        "分别挂载两份镜像核对来源和写入动作。",
+        "对空白样本按规定保存非默认值后重新挂载。"
+      ],
+      "expected": [
+        "仅空白介质走首次流程，有效数据不被初始化覆盖，重新挂载保留已保存值。"
+      ],
+      "evidence": [
+        "镜像差异、首次写入记录及再次加载配置。"
+      ],
+      "cleanup": [
+        "卸载测试卷并丢弃临时镜像。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-storage-copy-validity": {
+      "title": "损坏副本的选择与回退",
+      "area": "配置与存储",
+      "level": "host",
+      "applies_to": "主备副本具有完整性检查的存储",
+      "failure_mode": "仅依据新旧顺序加载损坏的新记录。",
+      "pending_bindings": [
+        "记录有效性规则",
+        "副本选择顺序",
+        "全部损坏时的回退策略"
+      ],
+      "requires": [
+        "run-host-tests",
+        "offline-replay"
+      ],
+      "observations": [
+        "copy-health",
+        "selected-copy",
+        "load-result",
+        "active-config"
+      ],
+      "preconditions": [
+        "仅使用离线样本副本，原始镜像只读。",
+        "准备同格式、内容可区分的主备记录及独立预期表。"
+      ],
+      "steps": [
+        "以均有效样本核对选择顺序。",
+        "分别损坏首选和备用副本的内容，保留原标记。",
+        "以全部失效样本复核最终回退。"
+      ],
+      "expected": [
+        "仅从有效集合选择；无有效记录则依规定缺省或拒绝，不得拼接损坏数据。"
+      ],
+      "evidence": [
+        "各变体样本、预期有效性、实际选择及加载结果。"
+      ],
+      "cleanup": [
+        "关闭离线装载器并清理变体样本。",
+        "释放工作副本，核对原始镜像未被更改。"
+      ]
+    },
+    "common-storage-page-split": {
+      "title": "跨页编程与页首保护",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "编程操作受页边界限制的介质",
+      "failure_mode": "未拆分跨页写入，越页部分回卷覆盖页首。",
+      "pending_bindings": [
+        "页大小",
+        "写入粒度",
+        "跨页策略"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "write-span",
+        "page-transactions",
+        "readback",
+        "guard-bytes"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "用不同图样标记页首和目标区前后，模型按规格处理越页写。"
+      ],
+      "steps": [
+        "单页内执行合法写入。",
+        "移动同一数据块至刚好抵达页尾和跨页位置，检查底层分段。",
+        "回读目标及保护区。"
+      ],
+      "expected": [
+        "允许写入时逐字节一致且事务符合页限制；拒绝时介质不变；无关数据始终不变。"
+      ],
+      "evidence": [
+        "请求范围、分段事务、整页差异及保护字节。"
+      ],
+      "cleanup": [
+        "清除写入请求并复原页首标记。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-storage-erase-isolation": {
+      "title": "局部擦除的分区隔离",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "逻辑分区共享擦除介质",
+      "failure_mode": "物理块换算错误清除相邻分区。",
+      "pending_bindings": [
+        "分区边界",
+        "物理擦除单元",
+        "非整块处理规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "partition-map",
+        "erase-blocks",
+        "partition-diff",
+        "operation-result"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "为目标和相邻分区填入可区分的非擦除图样。"
+      ],
+      "steps": [
+        "擦除允许的首块与末块，核对实际块号。",
+        "从干净镜像请求非整块或跨区擦除，逐区比对差异。"
+      ],
+      "expected": [
+        "仅许可范围变为擦除态，受保护区不变，拒绝请求不产生擦除事务。"
+      ],
+      "evidence": [
+        "分区布局、请求范围、块地址和分区差异。"
+      ],
+      "cleanup": [
+        "解除分区映射并丢弃临时镜像。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-storage-save-confirm": {
+      "title": "持久化成功回执与介质一致性",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "保存接口承诺已落盘且支持读回校验",
+      "failure_mode": "写入未生效却用缓存值验证成功。",
+      "pending_bindings": [
+        "回执语义",
+        "重试与失败策略",
+        "绕开缓存的读回路径"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "save-status",
+        "cached-value",
+        "media-value",
+        "commit-trace"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型可将运行态影子值和介质内容分开观测。"
+      ],
+      "steps": [
+        "正常保存并以独立介质读回为对照。",
+        "抑制介质提交但保留影子值，核对回执与重试。",
+        "撤销抑制，重新保存并挂载。"
+      ],
+      "expected": [
+        "未持久化不得报成功，确认成功的值须与介质及再次加载值一致。"
+      ],
+      "evidence": [
+        "影子值、介质写入轨迹、回执及独立读回结果。"
+      ],
+      "cleanup": [
+        "撤销提交抑制并清除模拟缓存。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-storage-reset-scope": {
+      "title": "恢复默认值的保留范围",
+      "area": "配置与存储",
+      "level": "simulation",
+      "applies_to": "恢复出厂设置时应保留出厂标定区",
+      "failure_mode": "整区清除导致应保留的标定数据丢失。",
+      "pending_bindings": [
+        "可重置字段",
+        "受保护范围",
+        "默认值和生效节点"
+      ],
+      "requires": [
+        "run-simulation",
+        "storage-model"
+      ],
+      "observations": [
+        "reset-scope",
+        "active-config",
+        "protected-records",
+        "remount-values"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "准备仅含模拟标定和非默认用户配置的测试镜像。"
+      ],
+      "steps": [
+        "分类保存恢复前字段及受保护区快照。",
+        "模拟恢复默认流程，达到生效节点后重新加载并逐项比较。"
+      ],
+      "expected": [
+        "可重置项回到规定默认值，受保护区逐项不变，再加载结果符合生效规则。"
+      ],
+      "evidence": [
+        "恢复前后字段表、保护区差异和默认值对照。"
+      ],
+      "cleanup": [
+        "卸载测试镜像并移除模拟标定。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-adc-scan-map": {
+      "title": "ADC 扫描槽与物理通道映射",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "多通道 ADC 按扫描索引分配结果",
+      "failure_mode": "扫描表改变后沿用旧索引，样本归属错位。",
+      "pending_bindings": [
+        "输入通道映射",
+        "扫描表和禁用槽",
+        "各参考范围"
+      ],
+      "requires": [
+        "run-simulation",
+        "adc-model"
+      ],
+      "observations": [
+        "channel-stimulus",
+        "scan-slot",
+        "raw-sample",
+        "logical-channel"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "各模拟输入参考范围互不重叠。"
+      ],
+      "steps": [
+        "按原表采样并逐槽对照软件字段。",
+        "只改变一个输入，检查响应字段。",
+        "在支持的重排或裁剪列表下复核。"
+      ],
+      "expected": [
+        "每个有效槽对应正确输入，单输入变化只影响目标字段，禁用槽不会被采用。"
+      ],
+      "evidence": [
+        "参考输入、扫描表、原始转换及字段映射。"
+      ],
+      "cleanup": [
+        "移除模拟激励并恢复扫描表。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-adc-mux-settling": {
+      "title": "ADC 换路后的首样残留",
+      "area": "外设与采集",
+      "level": "board",
+      "applies_to": "采样保持电路复用且输入源阻抗不同",
+      "failure_mode": "前通道残留电荷使高阻输入首样偏向前一电平。",
+      "pending_bindings": [
+        "允许输入和阻抗",
+        "首样舍弃规则",
+        "允许偏差与测量不确定度"
+      ],
+      "requires": [
+        "controlled-bench",
+        "isolated-analog-source",
+        "capture-adc"
+      ],
+      "observations": [
+        "reference-level",
+        "source-impedance",
+        "channel-order",
+        "first-sample",
+        "steady-samples"
+      ],
+      "preconditions": [
+        "仅限已授权的隔离台架，已确认保护限值、停止条件、独立安全恢复路径及操作者权限。",
+        "已校准独立参考源，断开外部执行器并确认输入保护和参考地隔离。"
+      ],
+      "steps": [
+        "单独采集目标输入建立稳定参考。",
+        "保持目标输入不变，交替切换许可范围内的不同前序通道。",
+        "对照舍弃标记及首个被采用的样本。"
+      ],
+      "expected": [
+        "按规定剔除无效样本后，首个有效样本和稳定样本均在含测量不确定度的验收范围内。"
+      ],
+      "evidence": [
+        "参考仪表记录、阻抗配置、原始采集序列、有效标志及偏差表。"
+      ],
+      "cleanup": [
+        "撤至安全电平，解除测试输入并恢复采集配置。",
+        "按台架规程恢复安全状态并留存回读；未确认恢复时停止后续试验。"
+      ]
+    },
+    "common-pwm-channel-map": {
+      "title": "PWM 引脚选择与有效极性",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "独立配置通道和极性的多路 PWM",
+      "failure_mode": "比较通道映射错误或有效极性反转。",
+      "pending_bindings": [
+        "通道引脚表",
+        "有效极性",
+        "比较设置与输出模式"
+      ],
+      "requires": [
+        "run-simulation",
+        "pwm-model"
+      ],
+      "observations": [
+        "compare-channel",
+        "pin-route",
+        "polarity",
+        "pin-waveform"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "仅接入虚拟引脚观察器，使用可区分的比较配置。"
+      ],
+      "steps": [
+        "同步记录不同配置下各引脚波形。",
+        "仅修改一个通道的比较值，检查目标和其他引脚。",
+        "逐一核对支持的极性模式。"
+      ],
+      "expected": [
+        "只有目标引脚响应比较值变化，各通道在有效区间内外均符合指定极性。"
+      ],
+      "evidence": [
+        "通道配置、引脚映射、比较事件及原始波形。"
+      ],
+      "cleanup": [
+        "关闭虚拟输出并解除路由。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-pwm-break-route": {
+      "title": "PWM 硬件封锁输入的分组路由",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "外设提供硬件封锁和分组强制输出",
+      "failure_mode": "软件报告已封锁但硬件输入未路由至目标输出组。",
+      "pending_bindings": [
+        "有效封锁源",
+        "作用组掩码",
+        "强制电平与其他组行为"
+      ],
+      "requires": [
+        "run-simulation",
+        "pwm-model",
+        "hardware-break-model"
+      ],
+      "observations": [
+        "break-input",
+        "group-mask",
+        "force-state",
+        "pin-waveform"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "虚拟输出组均有可辨波形，模型可独立驱动封锁输入。"
+      ],
+      "steps": [
+        "记录无封锁时各组输出。",
+        "保持软件比较配置不变，分别使各允许封锁源有效，核对实际输出。"
+      ],
+      "expected": [
+        "受控组进入指定强制电平，未覆盖组按规定运行，不以软件状态代替引脚证据。"
+      ],
+      "evidence": [
+        "封锁输入、覆盖掩码、状态位及分组波形。"
+      ],
+      "cleanup": [
+        "先关闭虚拟输出，再解除封锁输入。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-dma-transfer-layout": {
+      "title": "DMA 传输单位与地址步进",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "DMA 在固定外设端口与连续数据区间搬运",
+      "failure_mode": "把字节数当作传输项数或递增了固定端口地址。",
+      "pending_bindings": [
+        "两端访问宽度",
+        "计数单位",
+        "地址递增规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "dma-model"
+      ],
+      "observations": [
+        "transfer-count",
+        "bus-addresses",
+        "input-pattern",
+        "output-pattern"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "总线模型能记录每次访问，准备各位置可辨的测试序列。"
+      ],
+      "steps": [
+        "以合法布局传输并核对每次访问地址。",
+        "改变合法序列长度复测，比较端口访问、连续端步进和内容。"
+      ],
+      "expected": [
+        "访问次数、宽度、地址序列与描述符一致，无多读、多写或重复首项。"
+      ],
+      "evidence": [
+        "描述符、总线访问地址及输入输出逐项对照。"
+      ],
+      "cleanup": [
+        "停用模拟 DMA 并清空外设序列。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-dma-request-map": {
+      "title": "DMA 请求源与目标通道绑定",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "多外设通过请求选择器触发 DMA",
+      "failure_mode": "错误绑定到相邻外设，非目标请求也推进传输。",
+      "pending_bindings": [
+        "请求源表",
+        "通道绑定",
+        "每请求搬运量"
+      ],
+      "requires": [
+        "run-simulation",
+        "dma-model",
+        "peripheral-request-model"
+      ],
+      "observations": [
+        "request-source",
+        "mux-selection",
+        "dma-progress",
+        "destination-tag"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "目标和对照数据源标记不同，允许独立触发。"
+      ],
+      "steps": [
+        "只触发非目标源，检查目标进度。",
+        "仅触发目标源，检查进度和数据来源。",
+        "换用另一合法路由重复验证。"
+      ],
+      "expected": [
+        "非目标请求不推进目标通道，合法请求仅推进指定通道，来源和搬运量匹配。"
+      ],
+      "evidence": [
+        "请求事件、路由寄存器、通道进度和目标数据标记。"
+      ],
+      "cleanup": [
+        "关闭模拟请求源并复原路由。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-i2c-nack-stop": {
+      "title": "I²C 拒绝应答后的总线释放",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "独占主控总线，拒绝应答时应终止传输",
+      "failure_mode": "地址或数据拒绝应答后未发停止条件，下一笔仍处于忙状态。",
+      "pending_bindings": [
+        "应答错误规则",
+        "停止与空闲条件",
+        "重试及返回策略"
+      ],
+      "requires": [
+        "run-simulation",
+        "i2c-model"
+      ],
+      "observations": [
+        "ack-phase",
+        "bus-lines",
+        "stop-event",
+        "transfer-result"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型可独立模拟各阶段拒绝应答，无其他主机占线。"
+      ],
+      "steps": [
+        "正常应答取得基准轨迹。",
+        "分别在地址和数据阶段拒绝应答，检查终止及返回。",
+        "恢复应答，复核下一笔访问。"
+      ],
+      "expected": [
+        "被拒绝的传输不冒充成功，终止时按规定释放总线，后续访问不继承错误。"
+      ],
+      "evidence": [
+        "应答位、时钟和数据线轨迹、停止事件及后续访问结果。"
+      ],
+      "cleanup": [
+        "撤销应答注入并释放虚拟总线。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-spi-chip-select": {
+      "title": "SPI 片选隔离与连续性",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "同一 SPI 总线以独立片选访问多个从设备",
+      "failure_mode": "切换设备时旧片选仍有效，或分段访问打断连续片选。",
+      "pending_bindings": [
+        "片选极性与映射",
+        "连续片选区间",
+        "从设备参考响应"
+      ],
+      "requires": [
+        "run-simulation",
+        "spi-model"
+      ],
+      "observations": [
+        "selected-device",
+        "chip-select-lines",
+        "bus-words",
+        "response-tag"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "各模拟从设备响应标记不同，能同时记录所有片选线。"
+      ],
+      "steps": [
+        "逐个访问各设备取得响应基准。",
+        "交替选择设备，再执行要求连续片选的分段读，核对应答来源。"
+      ],
+      "expected": [
+        "传输期间只选中指定设备，要求连续时不中断，结束后无残留选中设备。"
+      ],
+      "evidence": [
+        "各片选线轨迹、总线字与从设备响应标记。"
+      ],
+      "cleanup": [
+        "释放所有模拟片选并清空响应。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-spi-clock-mode": {
+      "title": "SPI 设备切换后的时钟模式",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "同一控制器连接采样边沿或时钟极性不同的从设备",
+      "failure_mode": "切换片选后沿用上一设备的时钟极性或采样边沿。",
+      "pending_bindings": [
+        "各设备时钟极性",
+        "采样边沿",
+        "首字参考图样"
+      ],
+      "requires": [
+        "run-simulation",
+        "spi-model"
+      ],
+      "observations": [
+        "device-select",
+        "clock-idle",
+        "sample-edge",
+        "first-word"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "各模型独立校验采样边沿，使用能识别错位的非对称图样。"
+      ],
+      "steps": [
+        "分别按独立设备配置取得首字基准。",
+        "交替访问不同模式的设备，核对切换后的首个采样边沿及首字。"
+      ],
+      "expected": [
+        "空闲电平及有效采样边沿符合当前设备要求，首字与独立访问一致。"
+      ],
+      "evidence": [
+        "选择信号、时钟和数据线、采样点及首字对照。"
+      ],
+      "cleanup": [
+        "停止模拟时钟并恢复总线模式。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-uart-error-clear": {
+      "title": "UART 字符错误后的接收恢复",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "支持字符级错误报告的 UART 接收外设",
+      "failure_mode": "错误清除顺序错误使后续合法字符丢失或继承旧错误。",
+      "pending_bindings": [
+        "字符格式",
+        "异常字符处置",
+        "错误清除规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "uart-model"
+      ],
+      "observations": [
+        "rx-symbols",
+        "error-flags",
+        "status-access",
+        "accepted-characters"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "可分别模拟停止位异常与奇偶校验异常。"
+      ],
+      "steps": [
+        "发送不同的合法字符建立基准。",
+        "在同一位置分别插入帧错误或奇偶错误，检查标志和寄存器访问。",
+        "跟随合法字符并核对交付序列。"
+      ],
+      "expected": [
+        "错误类型与注入一致，异常字符按策略处理，后续正确字符仅交付一次且不带旧标志。"
+      ],
+      "evidence": [
+        "逐字符输入、状态寄存器访问、错误标志和交付清单。"
+      ],
+      "cleanup": [
+        "停止模拟输入并恢复正常格式。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-gpio-mux": {
+      "title": "GPIO 复用控制权切换",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "同一引脚可切换 GPIO 及外设功能",
+      "failure_mode": "软件配置已切换但实际管脚仍由旧功能驱动。",
+      "pending_bindings": [
+        "复用映射",
+        "方向配置",
+        "各模式允许的驱动源"
+      ],
+      "requires": [
+        "run-simulation",
+        "pinmux-model"
+      ],
+      "observations": [
+        "mux-setting",
+        "gpio-latch",
+        "peripheral-signal",
+        "pad-level"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "虚拟管脚可分别观测锁存值、外设信号和实际电平。"
+      ],
+      "steps": [
+        "在 GPIO 模式改变锁存值，记录管脚响应。",
+        "切换为外设功能后独立改变两个驱动源。",
+        "切回 GPIO 验证实际控制权。"
+      ],
+      "expected": [
+        "每个阶段管脚只跟随被选中的源，未选源不得改变输出。"
+      ],
+      "evidence": [
+        "复用配置、两个驱动源及实际管脚波形。"
+      ],
+      "cleanup": [
+        "将虚拟管脚恢复至未驱动状态。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-gpio-open-drain": {
+      "title": "GPIO 开漏释放与外部拉低",
+      "area": "外设与采集",
+      "level": "simulation",
+      "applies_to": "使用上拉和开漏输出的双向管脚",
+      "failure_mode": "释放时误推挽输出高电平，与外部拉低形成争用。",
+      "pending_bindings": [
+        "输出类型",
+        "上拉与外部驱动模型",
+        "释放及回读规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "gpio-pad-model"
+      ],
+      "observations": [
+        "output-enable",
+        "pad-drive",
+        "external-drive",
+        "input-readback"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "仅用能识别高阻与主动驱动的电气模型，无实物对拉。"
+      ],
+      "steps": [
+        "分别设为主动拉低和释放，检查驱动类型。",
+        "本端释放后模拟外部拉低再撤销，对照锁存值和回读。"
+      ],
+      "expected": [
+        "本端释放为高阻，外部可拉低，撤销后由上拉恢复，回读等于实际电平。"
+      ],
+      "evidence": [
+        "驱动类型、外部刺激、管脚电平和输入回读。"
+      ],
+      "cleanup": [
+        "撤销模拟外部驱动并释放本端。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-entry-veto": {
+      "title": "休眠准入与外设禁止条件",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "休眠依赖外设许可的平台",
+      "failure_mode": "只检查主程序空闲而忽略禁止休眠的外设，错误关闭供电域。",
+      "pending_bindings": [
+        "模式准入条件",
+        "禁止来源",
+        "需维持的电源域"
+      ],
+      "requires": [
+        "run-simulation",
+        "power-domain-model"
+      ],
+      "observations": [
+        "sleep-request",
+        "veto-source",
+        "actual-mode",
+        "domain-enable"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "可独立设置禁止源并观测实际电源域。"
+      ],
+      "steps": [
+        "在准入满足时请求目标模式并记录基准。",
+        "逐个置位禁止源后重复请求。",
+        "解除禁止条件，重新请求休眠。"
+      ],
+      "expected": [
+        "禁止条件存在时不进入受限模式或关闭受保护域，解除后能正常进入。"
+      ],
+      "evidence": [
+        "准入配置、禁止位图、请求与电源域轨迹。"
+      ],
+      "cleanup": [
+        "清除模拟禁止源并返回运行态。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-wake-mask": {
+      "title": "唤醒源掩码与屏蔽隔离",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "休眠模式具有单独的唤醒使能掩码",
+      "failure_mode": "将普通中断使能误作唤醒许可，屏蔽源也能唤醒。",
+      "pending_bindings": [
+        "模式与唤醒源矩阵",
+        "不可屏蔽源",
+        "确认标志"
+      ],
+      "requires": [
+        "run-simulation",
+        "wake-source-model"
+      ],
+      "observations": [
+        "sleep-mode",
+        "wake-mask",
+        "stimulus-source",
+        "wake-reason"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "已选定可屏蔽源与允许源，排除其他自发事件。"
+      ],
+      "steps": [
+        "确认入睡后单独施加被屏蔽事件。",
+        "检查实际模式，随后施加允许源以证明仍可唤醒。",
+        "在允许的配置中交换掩码复核。"
+      ],
+      "expected": [
+        "被屏蔽源不引起退出，允许源使系统退出且原因匹配；不可屏蔽源按规格单列。"
+      ],
+      "evidence": [
+        "唤醒掩码、事件历史、模式轨迹和原因寄存器。"
+      ],
+      "cleanup": [
+        "撤销唤醒刺激并恢复默认掩码。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-pending-flag": {
+      "title": "再次休眠前的唤醒标志清除",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "唤醒标志保持至软件确认的控制器",
+      "failure_mode": "旧标志未清，下一次入睡后没有新事件也立即退出。",
+      "pending_bindings": [
+        "保持位清除语义",
+        "重复休眠条件",
+        "新事件判定规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "wake-source-model"
+      ],
+      "observations": [
+        "wake-flag",
+        "acknowledge-event",
+        "power-mode",
+        "event-history"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "可独立撤销源刺激，排除持续有效的源电平。"
+      ],
+      "steps": [
+        "模拟合法唤醒，撤销源并完成规定处理。",
+        "不增加新事件，再次入睡并核对实际模式。",
+        "触发新的独立事件，检查消费记录。"
+      ],
+      "expected": [
+        "旧事件不能引起重复退出，新事件仍能独立唤醒且不被重复消费。"
+      ],
+      "evidence": [
+        "事件历史、确认操作、保持标志及两次模式轨迹。"
+      ],
+      "cleanup": [
+        "撤销事件并清除模拟保持位。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-retention-map": {
+      "title": "睡眠深度与上下文保留域",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "不同睡眠深度具有不同保留策略",
+      "failure_mode": "把掉电域的无效上下文当作有效，或错误重建保留域。",
+      "pending_bindings": [
+        "模式保留矩阵",
+        "测试字段",
+        "非保留域重建规则"
+      ],
+      "requires": [
+        "run-simulation",
+        "retention-model"
+      ],
+      "observations": [
+        "domain-state",
+        "marker-before",
+        "marker-at-wake",
+        "restored-state"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型可分别观测刚唤醒时和恢复后的上下文。"
+      ],
+      "steps": [
+        "为各域设置不同的模拟标记并入睡。",
+        "唤醒后在恢复前及应用接管前分别读出标记和有效状态。",
+        "换用不同保留策略的模式复核。"
+      ],
+      "expected": [
+        "保留域按约定保持，非保留域重建完成前不得消费其内容；不假定掉电后未定义值为零。"
+      ],
+      "evidence": [
+        "域状态、睡前标记、唤醒原始状态与重建后读值。"
+      ],
+      "cleanup": [
+        "移除测试标记并恢复运行态配置。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-pad-isolation": {
+      "title": "休眠时跨电源域引脚隔离",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "休眠关闭部分外设域且引脚连接常供电域",
+      "failure_mode": "隔离钳位未生效，常供电端通过管脚向已关闭域反向供电。",
+      "pending_bindings": [
+        "跨域引脚清单",
+        "钳位真值表",
+        "允许偏置方式"
+      ],
+      "requires": [
+        "run-simulation",
+        "pad-isolation-model"
+      ],
+      "observations": [
+        "domain-supply",
+        "isolation-state",
+        "pad-drive",
+        "backfeed-path"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "模型包含跨域电气路径，外部偏置仅通过模型提供。"
+      ],
+      "steps": [
+        "记录运行态引脚方向及供电关系。",
+        "关闭目标域进入休眠，分别施加允许偏置。",
+        "观察钳位、驱动及反向供电路径，唤醒后核对控制权。"
+      ],
+      "expected": [
+        "休眠期间隔离状态符合真值表，无禁止的反向供电路径，唤醒后恢复规定驱动状态。"
+      ],
+      "evidence": [
+        "跨域连接表、供电及钳位轨迹、反向路径分析。"
+      ],
+      "cleanup": [
+        "撤销模拟偏置并恢复供电域。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-peripheral-resume": {
+      "title": "唤醒后外设时钟与配置恢复",
+      "area": "低功耗",
+      "level": "simulation",
+      "applies_to": "休眠关闭外设时钟或复位工作配置",
+      "failure_mode": "唤醒后软件声明可用但门控仍关闭或工作模式丢失。",
+      "pending_bindings": [
+        "时钟门控表",
+        "重载配置",
+        "首笔访问预期"
+      ],
+      "requires": [
+        "run-simulation",
+        "clock-gate-model",
+        "peripheral-model"
+      ],
+      "observations": [
+        "clock-gate",
+        "config-registers",
+        "ready-indicator",
+        "first-transfer"
+      ],
+      "preconditions": [
+        "仅使用隔离仿真，已核对模型与目标规格并保存初始快照。",
+        "选用受休眠影响的模拟外设及可核验回环。"
+      ],
+      "steps": [
+        "在运行模式记录有效配置及回环结果。",
+        "进入休眠确认门控生效，再由允许源唤醒。",
+        "在首次访问时观察门控、配置、就绪位及数据。"
+      ],
+      "expected": [
+        "声明可用时所需时钟及配置已恢复，首笔回环符合预期且无需额外初始化。"
+      ],
+      "evidence": [
+        "门控轨迹、寄存器差异、就绪状态及首次访问结果。"
+      ],
+      "cleanup": [
+        "退出休眠并关闭模拟回环。",
+        "停止仿真并还原初始模型快照。"
+      ]
+    },
+    "common-sleep-quiescent-current": {
+      "title": "休眠稳态电流与测量边界",
+      "area": "低功耗",
+      "level": "board",
+      "applies_to": "具有明确休眠模式电流预算的设备",
+      "failure_mode": "标志显示休眠但非必要域仍开启，或调试口反向供电使读数虚低。",
+      "pending_bindings": [
+        "测量电源轨及隔离边界",
+        "环境和供电条件",
+        "稳定区间及电流预算",
+        "量程与不确定度"
+      ],
+      "requires": [
+        "controlled-bench",
+        "isolated-current-measurement",
+        "read-power-state"
+      ],
+      "observations": [
+        "supply-current",
+        "power-mode",
+        "rail-state",
+        "measurement-path"
+      ],
+      "preconditions": [
+        "仅限已授权的隔离台架，已确认保护限值、停止条件、独立安全恢复路径及操作者权限。",
+        "仪表已校准，外部执行器和非测量供电路径已隔离，具备独立安全唤醒和限流保护。"
+      ],
+      "steps": [
+        "记录运行态电流和全部供电路径。",
+        "在批准的休眠模式下同步记录真实模式、域状态和稳定区间电流。",
+        "使用允许的唤醒源返回运行态，复核测量链路。"
+      ],
+      "expected": [
+        "实际模式和测量边界有效时，按规定统计量及不确定度判定预算；旁路供电、量程饱和或模式不明时不得判为通过。"
+      ],
+      "evidence": [
+        "测量边界图、仪表配置和校准信息、原始电流、模式标记与分段统计。"
+      ],
+      "cleanup": [
+        "退出休眠，依台架规程撤销测量接线并复核供电路径。",
+        "按台架规程恢复安全状态并留存回读；未确认恢复时停止后续试验。"
       ]
     }
   }

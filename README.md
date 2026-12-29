@@ -2,6 +2,8 @@
 
 通用嵌入式测试工程与质量验证 Skill（遵循 `embedded-skill-specs 2.0.0` / `embedded-exp-v2`）。
 
+持续开发请读[建设方案、验收标准与交接记录](ROADMAP.md)。
+
 ## 仓内用例包
 
 按项目实际功能从下表选取，可组合多个包。原有 [基础冒烟与回归库](assets/test-library.json) 的套件和命令保持可用。扩充方法和完整示例见[用例包指南](references/case-packs.md)。

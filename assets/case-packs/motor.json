@@ -1,10 +1,11 @@
 {
   "id": "motor",
   "title": "电机控制",
-  "revision": 1,
+  "revision": 2,
   "cases": {
     "motor-target-partition": {
       "title": "实测位置与规划位置之间改目标",
+      "failure_mode": "仅按旧规划位置判定换向，忽略尚未越过目标的反馈位置",
       "area": "位置控制",
       "level": "host",
       "applies_to": "控制器同时使用位置规划与反馈",
@@ -41,6 +42,7 @@
     },
     "motor-reverse-reentry": {
       "title": "连续换向时反馈与规划异号",
+      "failure_mode": "规划与反馈异号时错误钳零形成首拍速度跳变",
       "area": "速度控制",
       "level": "simulation",
       "applies_to": "有速度规划且存在反馈滞后",
@@ -77,6 +79,7 @@
     },
     "motor-limit-change": {
       "title": "换向和运行限速同时更新",
+      "failure_mode": "软限速更新瞬间硬截断规划速度，绕过制动约束",
       "area": "限速保护",
       "level": "simulation",
       "applies_to": "具有运行限速与独立保护约束",

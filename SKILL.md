@@ -11,7 +11,9 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 
 ## 选择和积累用例
 
-- 新项目先从实际接口和功能清单确定测试范围，再读[用例包指南](references/case-packs.md)。先用 `python -B -X utf8 scripts/case_packs.py list --pack common` 选通用条目。按功能叠加 `motor`、`power`、`iot`、`protocol` 等包。只展开命中的条目，逐项核实 `applies_to`。未找到模板的功能仍保留在范围清单。
+继续建设本 Skill 仓库时，先查看[建设方案与进度](ROADMAP.md)，按未完成的验收项接续。日常项目测试不需要加载建设记录。
+
+- 新项目先从实际接口和功能清单确定测试范围，再读[用例包指南](references/case-packs.md)。先用 `python -B -X utf8 scripts/case_packs.py audit --pack common` 盘点，再用 `list --area 低功耗` 等选取适用主题。按功能叠加 `motor`、`power`、`iot`、`protocol` 等包。只展开命中的条目，逐项核实 `applies_to`。未找到模板的功能仍保留在范围清单。
 - 用户要求完善 Skill 仓库时，将跨产品复现方法写入通用包，依赖特定业务语义的用例写入对应领域包。提炼时去除私有工程名、命令、实测数据和设备身份。项目专属限值、适配器和验收证据留在项目内。
 - 导入产生待评审草案。保留 `template_source`，逐项落实 `pending_bindings` 后再绑定项目需求、判据、证据和环境。导入成功或环境匹配均不能计入验证通过数。
 

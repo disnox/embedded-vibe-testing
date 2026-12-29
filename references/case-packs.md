@@ -12,7 +12,7 @@
 | [物联网 iot](../assets/case-packs/iot.json) | 联网、离线消息或远程升级 | 重连、缓存补发、升级回退 |
 | [协议 protocol](../assets/case-packs/protocol.json) | 通信接口和协议栈 | 分段合帧、字段端点、响应乱序 |
 
-| 通用功能面 | 预置用例 ID，均加 `common-` 前缀 |
+| 通用功能面 | 代表用例 ID，均加 `common-` 前缀。完整清单用 `list --area` 查询 |
 |---|---|
 | 输入与数值 | `range` 上下限相邻值、`signed` 符号缩放、`invalid` 非法输入 |
 | 状态与事件 | `state-guard` 状态许可、`duplicate` 重复请求、`reentry` 连续更新 |
@@ -21,6 +21,11 @@
 | 启动与恢复 | `partial-init` 初始化失败回滚、`reset-safe` 复位输出安全 |
 | 配置与存储 | `config-migrate` 配置迁移、`write-interrupt` 写入中断、`batch-atomic` 批量提交 |
 | 故障与恢复 | `stale-data` 数据冻结、`fault-latch` 故障锁存、`fault-priority` 多故障优先级 |
+| 通信与数据流 | `stream-loss` 序号分类、`backpressure` 反压、`channel-fairness` 服务饥饿 |
+| 固件升级 | `image-progress` 断点、`trial-boot` 试用确认、`upgrade-data` 配置回退 |
+| 可靠性与耐久 | `slow-drift` 漂移、`soak-burst` 积压、`wear-balance` 磨损分布 |
+| 版本回归 | `golden-replay` 差分、`feature-off` 功能裁剪、`layout-budget` 内存布局 |
+| 外设与采集、低功耗 | 用下面的分类命令按具体外设与睡眠能力选取，不假定所有目标都有同类硬件 |
 
 先核对项目功能、支持的模式和安全约束。按 `applies_to` 判断每一项是否适用。例如，只有帧边界明确的报文接口时，不默认要求流式分段测试。协议字段的外部字节向量与内部数值运算可以分别验证，两个用例不能重复认领同一份未经区分的证据。
 
@@ -29,6 +34,8 @@
 在技能目录执行下列命令。`list` 不加参数展示所有包。`compose` 不指定包或用例时只导入通用包。多个 `--pack` 取并集，`--level` 和 `--case` 进一步筛选。显式点名但被过滤掉的用例会报错。
 
 ```sh
+python -B -X utf8 scripts/case_packs.py audit --pack common --md common-review.md
+python -B -X utf8 scripts/case_packs.py list --pack common --area 外设与采集 --area 低功耗
 python -B -X utf8 scripts/case_packs.py list --pack common --level host
 python -B -X utf8 scripts/case_packs.py list --case common-tick-wrap --full
 python -B -X utf8 scripts/case_packs.py compose --pack common --pack motor --pack protocol --out motor-draft.json
@@ -37,7 +44,9 @@ python -B -X utf8 scripts/case_packs.py compose --base examples/release/library.
 python -B -X utf8 scripts/test_library.py validate review.json
 ```
 
-输出为新的 v2 用例库，保留原有项目、套件和配置。`--base` 只读。已存在的输出文件、名称不明、同 ID 内容不同都会退出 2。重复导入完全相同的定义不会增加条目。处理冲突时先比较来源版本与项目改动，按 ID 选择尚未导入的模板，不能用原包覆盖项目判据。
+`audit` 统计选中模板的主题及验证层，检查 `failure_mode`、必需信息、非 Host 清理、板级能力和重复标题、反例或步骤与预期的组合。退出 0 仅表示通过编辑检查，1 表示有问题，2 表示格式或选择错误。它不能识别所有语义重复，更不能证明设备功能。先按主题缩小范围再展开 `--full`，无需读入整包。
+
+`compose` 输出为新的 v2 用例库，保留原有项目、套件和配置。`--base` 只读。已存在的输出文件、名称不明、同 ID 内容不同都会退出 2。重复导入完全相同的定义不会增加条目。处理冲突时先比较来源版本与项目改动，按 ID 选择尚未导入的模板，不能用原包覆盖项目判据。
 
 ## 从草案到可运行用例
 
@@ -59,5 +68,5 @@ python -B -X utf8 examples/tick_wrap.py timer-broken --broken
 
 - 跨领域机理放入 `common`。要求特定业务语义时放入领域包。例如，任意状态机连续接收事件可用 `common-reentry`，而规划速度与反馈速度异号需要 `motor-reverse-reentry`。
 - 新领域在 `assets/case-packs/` 增加同名 JSON 文件，沿用现有包结构。顶层有 `id`、`title`、正整数 `revision`、`cases`。用例 ID 以包 ID 加连字符开头。改动已发布模板时递增包版本，语义不兼容时另建 ID。目录自动发现，无需修改运行器。
-- 每条用例遵循 [v2 用例字段](library-format.md)，另写 `area`、`applies_to` 和非空 `pending_bindings`。给出可操作的步骤和可观察的反例，说明异常时恢复方法。通用仓不保存客户名、私有日志、设备标识、项目需求 ID 或可执行命令。
+- 每条用例遵循 [v2 用例字段](library-format.md)，另写 `area`、`applies_to`、`failure_mode` 和非空 `pending_bindings`。至少两项待确认量、两项观测和两步不同的操作，写清前提、期望和证据。非 Host 用例必须说明恢复方法，实板必须声明 `controlled-bench` 和实际所需能力。通用仓不保存客户名、私有日志、设备标识、项目需求 ID 或可执行命令。
 - 新增后运行 `python -B -X utf8 scripts/case_packs.py list` 和 `python -B -X utf8 -m unittest discover -s tests`，核对目录和适用条件。用已知正常与已知故障输入分别验证项目判据。

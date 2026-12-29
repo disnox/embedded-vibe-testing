@@ -1,10 +1,11 @@
 {
   "id": "power",
   "title": "电源与变换器",
-  "revision": 1,
+  "revision": 2,
   "cases": {
     "power-soft-start": {
       "title": "轻载与重载软启动",
+      "failure_mode": "启动斜坡脱离限流控制，重载下出现超预算浪涌",
       "area": "启动",
       "level": "simulation",
       "applies_to": "具备软启动的受控输出",
@@ -41,6 +42,7 @@
     },
     "power-load-step": {
       "title": "负载阶跃与恢复",
+      "failure_mode": "只按首次进入误差带计算恢复时间，遗漏后续振荡",
       "area": "稳态与动态",
       "level": "simulation",
       "applies_to": "闭环稳压或稳流系统",
@@ -77,6 +79,7 @@
     },
     "power-uvlo": {
       "title": "欠压锁定迟滞与恢复",
+      "failure_mode": "关断和恢复共用错误门限，输入扰动导致反复启停",
       "area": "输入保护",
       "level": "simulation",
       "applies_to": "有欠压锁定和恢复门限",

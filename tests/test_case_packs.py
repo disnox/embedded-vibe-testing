@@ -27,7 +27,7 @@ class PackTests(unittest.TestCase):
     def test_discover_default_and_extend_without_registering_code(self):
         expected = {'common', 'motor', 'power', 'iot', 'protocol'}
         self.assertTrue(expected <= self.catalog.keys())
-        self.assertGreaterEqual(len(self.catalog['common']['cases']), 20)
+        self.assertGreaterEqual(len(self.catalog['common']['cases']), 100)
         doc = dict(id='lighting', revision=1, title='灯具', cases={'lighting-timer': self.catalog['common']['cases'][CID]})
         c.save_json(self.dest / 'lighting.json', doc)
         self.assertIn('lighting-timer', packs.select(packs.load_packs(self.dest)))
@@ -45,6 +45,33 @@ class PackTests(unittest.TestCase):
             self.assertEqual(plan['draft_cases'], data['suites'][sid]['cases'])
             selected.extend(plan['draft_cases'])
         self.assertCountEqual(selected, list(data['cases']))
+
+    def test_topic_inventory_and_explicit_area_filter(self):
+        common = packs.select(self.catalog, names=['common'])
+        audit = packs.inventory(common)
+        self.assertEqual(audit['issues'], [])
+        self.assertTrue({'时间与调度', '低功耗', '外设与采集', '固件升级', '版本回归'} <= audit['areas'].keys())
+        self.assertEqual(sum(audit['levels'].values()), len(common))
+        rows = packs.select(self.catalog, names=['common'], areas=['低功耗', '外设与采集'])
+        self.assertEqual({case['area'] for case in rows.values()}, {'低功耗', '外设与采集'})
+        with self.assertRaisesRegex(ValueError, 'filtered areas'):
+            packs.select(self.catalog, areas=['低功耗', '不存在的分类'])
+        md = self.dest / 'review.md'
+        report = self.cli('scripts/case_packs.py', 'audit', '--pack', 'common', '--area', '低功耗', '--md', md)
+        self.assertEqual(c.parse_json(report)['count'], audit['areas']['低功耗'])
+        self.assertEqual(md.read_text(encoding='utf-8').count('`common-'), audit['areas']['低功耗'])
+        self.cli('scripts/case_packs.py', 'audit', '--pack', 'common', '--md', md, code=2)
+
+    def test_editorial_audit_detects_copy_and_unsafe_board_template(self):
+        rows = packs.select(self.catalog, ids=[CID, 'common-reset-safe'])
+        rows['common-copy'] = dict(rows[CID], title='换个名字')
+        rows['common-reset-safe'].update(cleanup=[], expected=[], requires=['read-status'])
+        problems = [p['reason'] for p in packs.inventory(rows)['issues']]
+        self.assertIn('missing cleanup', problems)
+        self.assertIn('missing controlled bench capability', problems)
+        self.assertIn('insufficient expected', problems)
+        self.assertIn('duplicate failure_mode: ' + CID, problems)
+        self.assertIn('duplicate procedure: ' + CID, problems)
 
     def test_filter_and_unknown_ids(self):
         result = packs.select(self.catalog, names=['protocol', 'motor'], level='host')
