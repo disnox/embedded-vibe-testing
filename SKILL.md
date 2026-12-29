@@ -24,6 +24,7 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 3. 分开说明本次修复验证、应用回归和发布验收。给出候选版本、必测组合通过数、未跑/阻塞项、首轮失败与下一步。编译、烧录回读和 Host 通过分别说明各自事实。仅凭回归数量不能确认实板功能。
 4. 涉及偶发故障、连续更新、前后拍或“全过但仍出错”时，先按[跨周期核验](references/temporal.md)冻结交叉条件。逐项报告必测、触达、通过和首个反例。没有触达先补激励，缺少观测先补采，不从通过用例反推范围。
 5. 还不知道该测哪些组合时，从指定的普通 C 文件[查持久状态和漏测线索](references/source-review.md)。优先比较末拍输入相同、写入历史不同的路径，核对正反输出。明确区分源码候选、用例已声明和实际已触达。未解析文件、未绑定观测与不可达组合单列，不能靠删除候选提高比例。
+6. 已知缺口但不知道怎样触发时，先确认初态、可控输入、调度和每拍状态转移，再[生成最短补测序列](references/stimuli.md)。保留准备拍，分别报告模型内不可达、模型不全和步数不足。用独立参考重放，不能把规划路径当成采集证据。
 
 ## 核心入口速查
 
@@ -33,12 +34,13 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 | [从 C 源码找补测组合](references/source-review.md) | `python -B -X utf8 scripts/source_risks.py ROOT app.c` | 可选 pycparser 3；只读查找状态写入和条件读取，项目确认后再与用例库比对 |
 | [按明确规格展开测试输入](references/design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
 | [跨周期覆盖与反例](references/temporal.md) | `python -B scripts/temporal.py examples/temporal/rule.json` | 先展开必测窗口；在项目用例内用同一判据核对连续轨迹 |
+| [按缺口安排输入](references/stimuli.md) | `python -B scripts/stimuli.py MODEL TARGET --out NEW.json` | 从初态准备到目标窗口，逐拍列出具体输入；只在确认的有限模型中求最短路径 |
 | [验证用例有效性](references/design-tools.md) | `python -B scripts/effectiveness.py RUNS.json` | 正常对照先通过，再统计变体检出与漏检，不能代替发布验收 |
 | 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |
-| 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py validate\|list\|plan\|split-plan\|match-profile\|add-case\|remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |
+| 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py` 后接 `validate`、`list`、`plan`、`split-plan`、`match-profile`、`add-case` 或 `remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |
 | 受控执行用例、留存回执与自动交接 Debug/Analysis | `python -B scripts/runner.py EXP_DIR --adapters adapters.json` | 仅执行 `adapters` 显式注册命令；失败/超时必跑 `cleanup` 并记录回执；写出 `handoff/*_request.json` 与 v2 `results.json` |
 | 评估多轮波形回归或泛化判据 | `python -B scripts/regress.py EXP_DIR` / `evaluate.py` | 覆盖标量、JSON 字段（丢帧/抖动）、覆盖门禁、日志正则/退出码；消费 `findings.json` 输出补采建议 |
-| 断点续跑与异常复测链 | `python -B scripts/session.py resume\|retest\|chain` | 基线漂移或存在未知终态硬件操作时拒绝续跑；复测新建 `retest_of` 目录并永久保留首轮失败/证据不足记录 |
+| 断点续跑与异常复测链 | `python -B scripts/session.py` 后接 `resume`、`retest` 或 `chain` | 基线漂移或存在未知终态硬件操作时拒绝续跑；复测新建 `retest_of` 目录并永久保留首轮失败/证据不足记录 |
 | 多版本趋势 | `python -B scripts/matrix.py EXP1 EXP2 --requirements REQ.json --md matrix.md` | 按输入顺序比较构建，分层、分工况统计，保留同构建失败。趋势不能替代发布验收 |
 | 用例缺口与发布检查 | `python -B scripts/release.py SCOPE.json LIBRARY.json EXP1 EXP2 --md gaps.md` | 省略实验可先盘点。锁定基线、层次、工况、当前用例及证据，任一缺口均不放行 |
 

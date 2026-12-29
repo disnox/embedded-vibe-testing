@@ -4,6 +4,8 @@
 
 持续开发请读[建设方案、验收标准与交接记录](ROADMAP.md)。
 
+已知某个组合没测到，怎样让它发生？运行 `python -B -X utf8 examples/stimuli/demo.py NEW_DIRECTORY`，对照队满拒写、截断后重新挂载两组主机示例。按[定向补测指南](references/stimuli.md)把设计缺口或未触达窗口转换成具体输入。
+
 不知道哪些相邻操作值得测？用[源码补测指南](references/source-review.md)从普通 C 文件里找状态的写入和读取。安装有可选依赖 pycparser 3 时，运行 `python -B -X utf8 examples/source-review/demo.py NEW_DIRECTORY`，看一个保持时误用严格大于的模拟错误如何逃过旧判据。
 
 很多用例通过，仍怀疑某个事件组合没跑到？运行 `python -B -X utf8 examples/temporal/demo.py NEW_DIRECTORY`。用[跨周期核验](references/temporal.md)对照序号连续、设备跳号、断采、接收延迟和未触达五组主机合成输入。

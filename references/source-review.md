@@ -67,3 +67,5 @@ python -B -X utf8 scripts/temporal.py NEW_DIRECTORY/draft.json
 | `basis`、`expect` | 写清需求及独立参考的来源，填入末拍预期。各组合预期不同时分开设计，不能从被测分支抄写参考值。 |
 
 `review.declared` 只统计同一用例内轨迹路径、时钟、预期、完整两拍输入和类型均相同的窗口。重复声明只算一次。不同别名、不同长度或附加条件不会自动推断等价。`missing` 是缺少同形声明，不意味着其他用例从未执行。检查 `unbound_observations` 和 `pending_bindings` 后再决定是否采纳 `draft_rule`。多拍计数和历史对照需另写规则，默认两拍不能替代。实际触达与反例按[跨周期核验](temporal.md)读取本轮证据。
+
+确认初始状态、允许的操作和周期定义后，按[定向补测](stimuli.md)把 `review` 的缺项转成输入序列。原始轨迹也可以单独复算，不要把未声明和未触达混在一起。

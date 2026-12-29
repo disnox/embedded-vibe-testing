@@ -1,0 +1,16 @@
+{
+  "basis": "Synthetic threshold: only prepare 5 and hold at equality. Other inputs are not modeled.",
+  "clock": "cycle", "source": "raw/threshold/trace.json",
+  "start": "reset", "states": ["reset", "armed", "done"], "complete": false,
+  "transitions": [
+    {"from": "reset", "to": "armed",
+     "inputs": {"op": "set", "value": 5},
+     "labels": {"update": true, "enabled": false, "sample_vs_reference": "not-sampled"}},
+    {"from": "armed", "to": "done",
+     "inputs": {"op": "sample", "value": 5, "enabled": false},
+     "labels": {"update": false, "enabled": false, "sample_vs_reference": "eq"}},
+    {"from": "armed", "to": "done",
+     "inputs": {"op": "sample", "value": 5, "enabled": true},
+     "labels": {"update": false, "enabled": true, "sample_vs_reference": "eq"}}
+  ]
+}
