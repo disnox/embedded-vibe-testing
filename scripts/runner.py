@@ -16,11 +16,12 @@ import sys
 import time
 
 if __package__:
-    from . import contract_v2 as c, evaluate as ev, plan_contract
+    from . import contract_v2 as c, evaluate as ev, plan_contract, temporal
 else:
     import contract_v2 as c
     import evaluate as ev
     import plan_contract
+    import temporal
 
 
 def _format_cmd(template: list[str], context: dict[str, str]) -> list[str]:
@@ -66,6 +67,7 @@ def init_experiment(
     retest_budget: int = 2,
 ) -> Path:
     """Create a fresh v2 verification experiment directory with experiment.json, plan.json, and checkpoint.json."""
+    plan_contract.check_plan_contract(plan, allowed_observations=allowed_observations)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)
     (out_dir / "raw").mkdir()
@@ -135,7 +137,10 @@ def _emit_handoff_requests(root: Path, exp: dict, plan: dict) -> None:
                 "allowed_observations": exp.get("allowed_observations"),
             }
         )
-        if spec.get("analysis") or any(r.get("kind") in ("field", "coverage") for r in spec.get("criteria", [])):
+        windows = [temporal.request(r) for r in spec.get('criteria', []) if r.get('kind') == 'temporal']
+        if windows:
+            debug_items[-1]['temporal'] = windows
+        if windows or spec.get("analysis") or any(r.get("kind") in ("field", "coverage") for r in spec.get("criteria", [])):
             analysis_items.append(
                 {
                     "case_id": cid,
@@ -202,6 +207,7 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
     case_dir.mkdir(parents=True, exist_ok=True)
     ctx = {
         "exp_dir": str(root),
+        "experiment_id": exp['experiment_id'],
         "case_dir": str(case_dir),
         "case_id": cid,
         "python": sys.executable,
@@ -332,7 +338,7 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
         crit_results = []
     else:
         criteria = spec.get("criteria") or [{"id": "exit-ok", "kind": "exit_code", "eq": 0}]
-        status, crit_results = ev.evaluate_criteria(root, criteria, exit_code=rc)
+        status, crit_results = ev.evaluate_criteria(root, criteria, exit_code=rc, case_id=cid)
         failed_notes = [f"{r['id']}: {r.get('reason', r['status'])}" for r in crit_results if r["status"] != "pass"]
         actual = f"rc={rc}, criteria_pass={sum(r['status'] == 'pass' for r in crit_results)}/{len(crit_results)}"
         reason = "; ".join(failed_notes) if status != "pass" else None
@@ -380,6 +386,7 @@ def run_experiment(
     work_cwd = Path(cwd).resolve() if cwd else root
     exp = c.check_experiment_meta(c.load_json(c.local_file(root, "experiment.json")))
     plan = c.load_json(c.local_file(root, "plan.json"))
+    plan_contract.check_plan_contract(plan, allowed_observations=exp.get('allowed_observations'))
     c.require(not plan.get("unresolved_parameters") and not plan.get("draft_cases")
               and not any(plan_contract.pending_template(entry['definition']) for entry in plan['cases']),
               "resolve parameters and promote draft cases before execution")

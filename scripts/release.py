@@ -91,8 +91,10 @@ def _pass_gaps(root, case, result):
             gaps.append(f"missing or changed criterion {rule['id']}")
         elif rule.get('source') and rule['source'] not in evidence:
             gaps.append(f"untracked source {rule['source']}")
-        elif evaluate.evaluate_criteria(root, [rule], exit_code=recorded.get('value'))[0] != 'pass':
-            gaps.append(f"cannot reproduce {rule['id']}")
+        else:
+            verdict, replay = evaluate.evaluate_criteria(root, [rule], exit_code=recorded.get('value'), case_id=cid)
+            if verdict != 'pass' or (rule.get('kind') == 'temporal' and _key(replay[0]) != _key(recorded)):
+                gaps.append(f"cannot reproduce {rule['id']}")
     return gaps
 
 

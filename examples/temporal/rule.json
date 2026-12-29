@@ -1,0 +1,9 @@
+{
+  "kind": "temporal", "id": "stream-after-change",
+  "source": "raw/stream/trace.json", "clock": "sample-slot",
+  "steps": [
+    {"action": ["update"]},
+    {"action": ["hold", "rewrite"], "load": ["normal", "high"]}
+  ],
+  "expect": {"seq_delta": 1}
+}

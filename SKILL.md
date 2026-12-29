@@ -22,6 +22,7 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 1. 用户问“还有没有别的问题”“功能都正常吗”时，先读[用例演进与发布检查](references/release.md)。从实际入口、协议、配置、状态机和缺陷记录建立独立的功能清单。列出证据来源、适用机型、排除理由和待确认行为，保留没有用例的功能。
 2. 每次现场或评审问题先固定最小复现，再补镜像方向、边界相邻值、事件先后、连续重入、保护与恢复、正常对照。将具体激励、可观察结果和旧版失败证据纳入项目库。没有明确判据时保留缺口。
 3. 分开说明本次修复验证、应用回归和发布验收。给出候选版本、必测组合通过数、未跑/阻塞项、首轮失败与下一步。编译、烧录回读和 Host 通过分别说明各自事实。仅凭回归数量不能确认实板功能。
+4. 涉及偶发故障、连续更新、前后拍或“全过但仍出错”时，先按[跨周期核验](references/temporal.md)冻结交叉条件。逐项报告必测、触达、通过和首个反例。没有触达先补激励，缺少观测先补采，不从通过用例反推范围。
 
 ## 核心入口速查
 
@@ -29,6 +30,7 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 | --- | --- | --- |
 | [已有工程推荐用例](references/design-tools.md) | `python -B scripts/suggest.py ROOT app.c board.conf --feature adc` | 仅查指定文件；按行号确认实际入口，不能以关键词代替功能清单 |
 | [按明确规格展开测试输入](references/design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
+| [跨周期覆盖与反例](references/temporal.md) | `python -B scripts/temporal.py examples/temporal/rule.json` | 先展开必测窗口；在项目用例内用同一判据核对连续轨迹 |
 | [验证用例有效性](references/design-tools.md) | `python -B scripts/effectiveness.py RUNS.json` | 正常对照先通过，再统计变体检出与漏检，不能代替发布验收 |
 | 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |
 | 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py validate\|list\|plan\|split-plan\|match-profile\|add-case\|remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |

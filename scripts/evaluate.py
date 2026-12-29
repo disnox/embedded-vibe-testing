@@ -6,9 +6,10 @@ from pathlib import Path
 import re
 
 if __package__:
-    from . import contract_v2 as c
+    from . import contract_v2 as c, temporal
 else:
     import contract_v2 as c
+    import temporal
 
 
 def _extract_path(obj, path: list[str] | str):
@@ -157,13 +158,16 @@ def assess_log(root: Path, rule: dict, *, exit_code: int | None = None) -> dict:
                 **({} if ok else {"reason": f"pattern {rule['pattern']!r} match={matched}"}))
 
 
-def evaluate_criteria(root: Path, criteria: list[dict], *, exit_code: int | None = None) -> tuple[str, list[dict]]:
+def evaluate_criteria(root: Path, criteria: list[dict], *, exit_code: int | None = None,
+                      case_id: str | None = None) -> tuple[str, list[dict]]:
     cache: dict = {}
     evaluated = []
     for rule in criteria:
         kind = rule.get("kind", "field")
         if kind == "coverage":
             res = assess_coverage(root, rule)
+        elif kind == "temporal":
+            res = temporal.assess(root, rule, case_id)
         elif kind in ("exit_code", "regex"):
             res = assess_log(root, rule, exit_code=exit_code)
         elif kind == "field":

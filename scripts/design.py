@@ -109,6 +109,8 @@ def _draft_case(req: dict, level: str, *, variant: str = "nominal") -> tuple[str
     }
     if "clock" in req:
         defn["clock"] = req["clock"]
+    if any(rule.get('kind') == 'temporal' for rule in defn['criteria']):
+        defn['pending_bindings'] = ['确认逐拍字段、时钟和本用例的轨迹路径，绑定观测与执行入口']
     if "window_s" in req:
         defn["window_s"] = req["window_s"]
     return case_id, defn

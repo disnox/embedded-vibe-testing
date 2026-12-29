@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 if __package__:
-    from . import contract_v2 as c
+    from . import contract_v2 as c, temporal
 else:
     import contract_v2 as c
+    import temporal
 
 
 def pending_template(case: dict) -> bool:
@@ -15,7 +16,7 @@ def pending_template(case: dict) -> bool:
     )))
 
 
-def check_plan_contract(plan: dict) -> None:
+def check_plan_contract(plan: dict, *, allowed_observations=None) -> None:
     c.require(type(plan.get("version")) is int and plan["version"] == c.SCHEMA_VERSION, "plan requires version 2")
     for case in plan["cases"]:
         name = case["case_id"]
@@ -40,3 +41,16 @@ def check_plan_contract(plan: dict) -> None:
                 c.require(isinstance(rule, dict) and c.is_text(rule.get("id")), f"{name}: criterion missing id")
                 c.require(rule["id"] not in seen, f"{name}: duplicate criterion id {rule['id']!r}")
                 seen.add(rule["id"])
+                if rule.get('kind') == 'temporal':
+                    req = temporal.request(rule)
+                    if allowed_observations is not None:
+                        c.require(set(spec['observations']) <= set(allowed_observations),
+                                  f'{name}: observation outside allowed_observations')
+                    if case.get('case_id') in plan.get('draft_cases', {}):
+                        continue  # project artifact and clock bindings are still pending
+                    fields = set(req['inputs'] + req['outputs'])
+                    c.require(req['clock'] == spec.get('clock'), f'{name}: temporal clock mismatch')
+                    c.require(req['source'] == f'raw/{name}/trace.json', f'{name}: invalid temporal source')
+                    artifact = c.indexed(spec.get('artifacts', []), 'path').get(req['source'], {})
+                    c.require(fields <= set(spec['observations']) and fields <= set(artifact.get('observations', [])),
+                              f'{name}: declare all temporal inputs and outputs on the trace')
