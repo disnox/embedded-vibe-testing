@@ -23,12 +23,14 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 2. 每次现场或评审问题先固定最小复现，再补镜像方向、边界相邻值、事件先后、连续重入、保护与恢复、正常对照。将具体激励、可观察结果和旧版失败证据纳入项目库。没有明确判据时保留缺口。
 3. 分开说明本次修复验证、应用回归和发布验收。给出候选版本、必测组合通过数、未跑/阻塞项、首轮失败与下一步。编译、烧录回读和 Host 通过分别说明各自事实。仅凭回归数量不能确认实板功能。
 4. 涉及偶发故障、连续更新、前后拍或“全过但仍出错”时，先按[跨周期核验](references/temporal.md)冻结交叉条件。逐项报告必测、触达、通过和首个反例。没有触达先补激励，缺少观测先补采，不从通过用例反推范围。
+5. 还不知道该测哪些组合时，从指定的普通 C 文件[查持久状态和漏测线索](references/source-review.md)。优先比较末拍输入相同、写入历史不同的路径，核对正反输出。明确区分源码候选、用例已声明和实际已触达。未解析文件、未绑定观测与不可达组合单列，不能靠删除候选提高比例。
 
 ## 核心入口速查
 
 | 工程目标 | 脚本与命令 | 关键保障 |
 | --- | --- | --- |
 | [已有工程推荐用例](references/design-tools.md) | `python -B scripts/suggest.py ROOT app.c board.conf --feature adc` | 仅查指定文件；按行号确认实际入口，不能以关键词代替功能清单 |
+| [从 C 源码找补测组合](references/source-review.md) | `python -B -X utf8 scripts/source_risks.py ROOT app.c` | 可选 pycparser 3；只读查找状态写入和条件读取，项目确认后再与用例库比对 |
 | [按明确规格展开测试输入](references/design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
 | [跨周期覆盖与反例](references/temporal.md) | `python -B scripts/temporal.py examples/temporal/rule.json` | 先展开必测窗口；在项目用例内用同一判据核对连续轨迹 |
 | [验证用例有效性](references/design-tools.md) | `python -B scripts/effectiveness.py RUNS.json` | 正常对照先通过，再统计变体检出与漏检，不能代替发布验收 |
