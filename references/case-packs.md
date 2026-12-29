@@ -7,10 +7,10 @@
 | 包 | 什么时候选 | 现有场景 |
 |---|---|---|
 | [通用 common](../assets/case-packs/common.json) | 跨产品的嵌入式行为 | 下表按功能展开 |
-| [电机 motor](../assets/case-packs/motor.json) | 位置或速度控制与轨迹跟踪 | 目标分区、连续换向、换向同步限速 |
-| [电源 power](../assets/case-packs/power.json) | 稳压、稳流或变换器保护 | 软启动、负载阶跃、欠压锁定 |
-| [物联网 iot](../assets/case-packs/iot.json) | 联网、离线消息或远程升级 | 重连、缓存补发、升级回退 |
-| [协议 protocol](../assets/case-packs/protocol.json) | 通信接口和协议栈 | 分段合帧、字段端点、响应乱序 |
+| [电机 motor](../assets/case-packs/motor.json) | 位置或速度控制与轨迹跟踪 | 目标分区、连续换向、换向同步限速、编码器跨零、限矩解除积分恢复 |
+| [电源 power](../assets/case-packs/power.json) | 稳压、稳流或变换器保护 | 软启动、负载阶跃、欠压锁定、纹波采样相位、打嗝重试（仅仿真） |
+| [物联网 iot](../assets/case-packs/iot.json) | 联网、离线消息或远程升级 | 重连、缓存补发、升级回退、历史保留指令、设备影子冲突 |
+| [协议 protocol](../assets/case-packs/protocol.json) | 通信接口和协议栈 | 分段合帧、字段端点、响应乱序、广播寻址、版本与长度交叉 |
 
 | 通用功能面 | 代表用例 ID，均加 `common-` 前缀。完整清单用 `list --area` 查询 |
 |---|---|

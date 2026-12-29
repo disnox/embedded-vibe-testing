@@ -37,7 +37,9 @@ class PackTests(unittest.TestCase):
             packs.load_packs(self.dest)
 
     def test_all_templates_validate_and_remain_drafts(self):
-        data = packs.compose(packs.select(self.catalog))
+        all_cases = packs.select(self.catalog)
+        self.assertEqual(packs.inventory(all_cases)['issues'], [])
+        data = packs.compose(all_cases)
         selected = []
         for sid in data['suites']:
             plan = lib.plan(data, sid)
@@ -45,6 +47,24 @@ class PackTests(unittest.TestCase):
             self.assertEqual(plan['draft_cases'], data['suites'][sid]['cases'])
             selected.extend(plan['draft_cases'])
         self.assertCountEqual(selected, list(data['cases']))
+
+    def test_domain_additions_do_not_borrow_project_evidence(self):
+        project = lib.load_library(ROOT / 'examples/release/library.json')
+        for name in ('power', 'motor', 'iot', 'protocol'):
+            with self.subTest(domain=name):
+                domain = self.catalog[name]['cases']
+                self.assertGreaterEqual(len(domain), 5)
+                chosen = packs.select(self.catalog, names=['common', name])
+                merged = packs.compose(chosen, project)
+                self.assertEqual(len(merged['cases']), len(chosen) + len(project['cases']))
+                for cid in domain:
+                    case = merged['cases'][cid]
+                    self.assertEqual(case['template_source']['pack'], name)
+                    self.assertNotIn('adapter', case)
+                    self.assertNotIn('requirements', case)
+                    self.assertNotIn('artifacts', case)
+                    self.assertTrue(case['pending_bindings'])
+                self.assertEqual(lib.plan(project, 'protocol'), lib.plan(merged, 'protocol'))
 
     def test_topic_inventory_and_explicit_area_filter(self):
         common = packs.select(self.catalog, names=['common'])

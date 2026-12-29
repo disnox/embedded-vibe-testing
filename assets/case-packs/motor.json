@@ -1,7 +1,7 @@
 {
   "id": "motor",
   "title": "电机控制",
-  "revision": 2,
+  "revision": 3,
   "cases": {
     "motor-target-partition": {
       "title": "实测位置与规划位置之间改目标",
@@ -112,6 +112,81 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "motor-angle-wrap": {
+      "title": "单圈编码器跨零与多圈累计",
+      "area": "角度反馈",
+      "level": "simulation",
+      "applies_to": "以单圈反馈重建多圈位置的控制器",
+      "failure_mode": "跨零直接相减产生虚假的整圈位移并触发速度尖峰",
+      "pending_bindings": [
+        "每圈计数",
+        "允许单拍位移",
+        "过零方向约定"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "raw-angle",
+        "turns",
+        "unwrapped",
+        "velocity"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "从圈末正向越零，再从圈首反向越零",
+        "在零点附近注入允许的往返抖动并与展开的真实位置对比"
+      ],
+      "expected": [
+        "正反向累计圈数和相对位移与模型一致，零点抖动不产生多余整圈跳变"
+      ],
+      "evidence": [
+        "编码器原始计数、真实累计角度和估计速度轨迹。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
+      ]
+    },
+    "motor-antiwindup": {
+      "title": "限矩解除后的积分恢复",
+      "area": "速度控制",
+      "level": "simulation",
+      "applies_to": "含速度积分器及扭矩限制的闭环",
+      "failure_mode": "持续受限时积分器累积使解除限制后出现反向制动延迟",
+      "pending_bindings": [
+        "扭矩上限",
+        "受限时长",
+        "超调与恢复时间约束"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "speed",
+        "torque-limit",
+        "integral",
+        "command"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "在电机模型中保持受限加速至积分状态稳定",
+        "撤销限矩并降低给定，与相同初值未饱和对照",
+        "镜像方向"
+      ],
+      "expected": [
+        "限制期间执行量受约束，解除后积分退出饱和，速度超调和恢复时间在各自预算内"
+      ],
+      "evidence": [
+        "限矩前后给定速度、积分量、转矩和实际速度的同步记录。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
       ]
     }
   }

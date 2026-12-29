@@ -1,7 +1,7 @@
 {
   "id": "protocol",
   "title": "通信协议",
-  "revision": 2,
+  "revision": 3,
   "cases": {
     "protocol-frame-boundary": {
       "title": "分段、合并与不完整帧",
@@ -103,6 +103,77 @@
       ],
       "evidence": [
         "按时间记录请求、应答、重试及最终归属。"
+      ],
+      "cleanup": []
+    },
+    "protocol-broadcast": {
+      "title": "广播与非本机地址副作用",
+      "area": "寻址与分发",
+      "level": "host",
+      "applies_to": "有单播广播地址及广播操作限制的协议",
+      "failure_mode": "非目标设备接受指令或所有节点同时回复广播",
+      "pending_bindings": [
+        "地址表",
+        "广播许可命令",
+        "广播应答规则"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "address",
+        "opcode",
+        "effects",
+        "replies"
+      ],
+      "preconditions": [
+        "使用隔离的离线收发夹具，按当前协议版本制作参考向量。"
+      ],
+      "steps": [
+        "对两个模拟节点发送本机、其他节点和广播地址的同载荷命令",
+        "在广播下分别选择允许和不允许的操作"
+      ],
+      "expected": [
+        "每个节点的实际动作和应答次数符合逐地址许可表，无越权副作用或额外应答"
+      ],
+      "evidence": [
+        "原始消息、节点标识、各节点执行及应答计数。"
+      ],
+      "cleanup": []
+    },
+    "protocol-version-length": {
+      "title": "版本字段与扩展长度交叉校验",
+      "area": "报文解析",
+      "level": "host",
+      "applies_to": "同一消息有多版本载荷布局",
+      "failure_mode": "按旧布局接收新短帧时把上次尾部数据当作有效字段",
+      "pending_bindings": [
+        "版本长度表",
+        "扩展字段处理",
+        "保留值策略"
+      ],
+      "requires": [
+        "run-host-tests"
+      ],
+      "observations": [
+        "version",
+        "wire-length",
+        "fields",
+        "dispatch"
+      ],
+      "preconditions": [
+        "使用隔离的离线收发夹具，按当前协议版本制作参考向量。"
+      ],
+      "steps": [
+        "先发送含易识别尾字段的合法长帧",
+        "组合各版本标识与旧长度、新长度和短一字节长度",
+        "每次之后送入合法基准帧"
+      ],
+      "expected": [
+        "依据版本长度表拒绝或兼容解析，不读取缺失字段的历史值，后续合法帧仍可处理"
+      ],
+      "evidence": [
+        "逐帧版本、原始字节、解码结果、拒绝原因和业务回调。"
       ],
       "cleanup": []
     }

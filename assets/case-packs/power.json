@@ -1,7 +1,7 @@
 {
   "id": "power",
   "title": "电源与变换器",
-  "revision": 2,
+  "revision": 3,
   "cases": {
     "power-soft-start": {
       "title": "轻载与重载软启动",
@@ -111,6 +111,82 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "power-ripple": {
+      "title": "开关纹波与采样相位",
+      "area": "稳态与动态",
+      "level": "simulation",
+      "applies_to": "有周期性开关纹波的稳压输出",
+      "failure_mode": "仅在固定开关相位采样漏掉纹波峰值",
+      "pending_bindings": [
+        "测量带宽",
+        "稳态窗口",
+        "开关周期",
+        "允许峰峰值"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "switch-phase",
+        "vout",
+        "bandwidth",
+        "sample-rate"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "模型稳态后以独立高分辨率时基记录完整开关周期",
+        "扫过采样相位和轻重载条件，对齐同带宽参考值"
+      ],
+      "expected": [
+        "按规定带宽与窗口计算峰峰值，不能以同相位稀疏采样证明合格，欠采样应标为证据不足"
+      ],
+      "evidence": [
+        "开关同步参考、测量配置、完整输出波形和相位扫描结果。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
+      ]
+    },
+    "power-hiccup": {
+      "title": "短路打嗝重试及故障解除",
+      "area": "过载保护",
+      "level": "simulation",
+      "applies_to": "采用打嗝重启的变换器模型",
+      "failure_mode": "故障未清除就连续开关，跳过要求的关断冷却时间",
+      "pending_bindings": [
+        "过流触发点",
+        "关断窗口",
+        "重试预算",
+        "正常恢复条件"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "fault",
+        "current",
+        "switch-enable",
+        "retries"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "仅在仿真负载模型施加短路并跨过多个重试周期",
+        "分别在关断中段和重试前解除模型故障"
+      ],
+      "expected": [
+        "关断与重试间隔满足保护时序，故障持续时受限，解除后按规格恢复且无非预期重启"
+      ],
+      "evidence": [
+        "模型负载、逐次峰值电流、开关沿和重试间隔。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
       ]
     }
   }

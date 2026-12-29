@@ -4,6 +4,16 @@
 
 持续开发请读[建设方案、验收标准与交接记录](ROADMAP.md)。
 
+初次使用先读[从工程线索到测试设计与有效性对照](references/design-tools.md)。目前有 100 条通用模板和四领域各 5 条模板。下列命令只盘点和推荐，不执行硬件操作。报告请指定新文件名。
+
+```sh
+python -B -X utf8 scripts/case_packs.py audit --md catalog.md
+python -B -X utf8 scripts/suggest.py examples/fixture app.c board.conf --feature adc
+python -B -X utf8 scripts/vectors.py examples/vectors.json --out inputs.json
+python -B -X utf8 examples/faults.py runs.json
+python -B -X utf8 scripts/effectiveness.py runs.json
+```
+
 ## 仓内用例包
 
 按项目实际功能从下表选取，可组合多个包。原有 [基础冒烟与回归库](assets/test-library.json) 的套件和命令保持可用。扩充方法和完整示例见[用例包指南](references/case-packs.md)。

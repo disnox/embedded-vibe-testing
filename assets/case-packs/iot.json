@@ -1,7 +1,7 @@
 {
   "id": "iot",
   "title": "物联网终端",
-  "revision": 2,
+  "revision": 3,
   "cases": {
     "iot-reconnect": {
       "title": "断网重连与会话恢复",
@@ -111,6 +111,81 @@
       ],
       "cleanup": [
         "结束本轮仿真，恢复初始模型快照。"
+      ]
+    },
+    "iot-retained-command": {
+      "title": "重新订阅收到历史保留指令",
+      "area": "连接管理",
+      "level": "simulation",
+      "applies_to": "接收带版本或有效期的保留控制消息",
+      "failure_mode": "终端重连后把已失效的历史控制指令当作新操作执行",
+      "pending_bindings": [
+        "保留消息策略",
+        "命令有效期",
+        "版本与去重语义"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "retain-flag",
+        "command-version",
+        "expiry",
+        "actions"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "在代理模型保留上一会话的控制消息并令其过期",
+        "重新订阅后投递保留消息，再发送新版本的有效消息"
+      ],
+      "expected": [
+        "历史指令按期效和版本策略处置，实际动作次数与最新有效消息对应"
+      ],
+      "evidence": [
+        "消息原始元数据、会话标识、设备时间和动作清单。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
+      ]
+    },
+    "iot-shadow-conflict": {
+      "title": "离线本地修改与云端期望冲突",
+      "area": "设备状态同步",
+      "level": "simulation",
+      "applies_to": "设备支持云端影子与本地双向更新",
+      "failure_mode": "离线旧快照覆盖云端较新状态并引发无限互相回写",
+      "pending_bindings": [
+        "冲突仲裁规则",
+        "版本推进策略",
+        "同步轮数上限"
+      ],
+      "requires": [
+        "run-simulation"
+      ],
+      "observations": [
+        "local-revision",
+        "desired",
+        "reported",
+        "sync-count"
+      ],
+      "preconditions": [
+        "仅在隔离模型中注入事件，锁定模型版本、时钟、约束及初始状态。"
+      ],
+      "steps": [
+        "同步基线后断开代理模型",
+        "本地和云端分别修改同一属性并保留不同版本",
+        "交换重连时快照到达顺序"
+      ],
+      "expected": [
+        "两端在预算内收敛至约定胜出值，无持续回写，已确认的新版本不会倒退"
+      ],
+      "evidence": [
+        "两端版本、属性值、发送与确认时间线。"
+      ],
+      "cleanup": [
+        "撤销注入并还原模型初始快照。"
       ]
     }
   }
