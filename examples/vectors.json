@@ -1,0 +1,10 @@
+{
+  "designs": [
+    {"id":"CFG-01", "source":"演示规格：增益以整数格设置，闭区间 0 至 8", "template":"common-range", "method":"boundary", "field":"gain", "min":0, "max":8, "step":1, "unit":"count"},
+    {"id":"RUN-01", "source":"演示规格：故障优先，只有就绪时才允许运行", "template":"common-state-guard", "method":"decision", "factors":{"ready":["no","yes"],"fault":["no","yes"]},
+      "rules":[{"when":{"fault":"yes"},"expected":"inhibit"},{"when":{"fault":"no","ready":"no"},"expected":"wait"},{"when":{"fault":"no","ready":"yes"},"expected":"run"}]},
+    {"id":"LOAD-01", "source":"演示工况：低功耗档不支持高速采样", "template":"common-deadline", "method":"pairwise", "factors":{"mode":["eco","normal"],"rate":["low","medium","high"],"load":["idle","peak"],"logging":["off","on"]},"exclude":[{"mode":"eco","rate":"high"}]},
+    {"id":"FSM-01", "source":"演示规格：启停及故障恢复，含重复启动和非法启动", "template":"common-state-guard", "method":"sequence", "start":"idle", "depth":3,
+      "transitions":[["idle","enable","run"],["run","stop","idle"],["run","enable","run"],["run","trip","fault"],["fault","enable","fault"],["fault","clear","idle"]]}
+  ]
+}

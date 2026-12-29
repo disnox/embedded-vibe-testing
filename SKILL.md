@@ -27,6 +27,7 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 
 | 工程目标 | 脚本与命令 | 关键保障 |
 | --- | --- | --- |
+| [按明确规格展开测试输入](references/design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
 | 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |
 | 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py validate\|list\|plan\|split-plan\|match-profile\|add-case\|remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |
 | 受控执行用例、留存回执与自动交接 Debug/Analysis | `python -B scripts/runner.py EXP_DIR --adapters adapters.json` | 仅执行 `adapters` 显式注册命令；失败/超时必跑 `cleanup` 并记录回执；写出 `handoff/*_request.json` 与 v2 `results.json` |
