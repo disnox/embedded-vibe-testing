@@ -27,6 +27,7 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 
 | 工程目标 | 脚本与命令 | 关键保障 |
 | --- | --- | --- |
+| [已有工程推荐用例](references/design-tools.md) | `python -B scripts/suggest.py ROOT app.c board.conf --feature adc` | 仅查指定文件；按行号确认实际入口，不能以关键词代替功能清单 |
 | [按明确规格展开测试输入](references/design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
 | [验证用例有效性](references/design-tools.md) | `python -B scripts/effectiveness.py RUNS.json` | 正常对照先通过，再统计变体检出与漏检，不能代替发布验收 |
 | 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |

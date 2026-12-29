@@ -1,5 +1,16 @@
 # 从规格到测试输入
 
+## 从工程线索推荐模板
+
+```sh
+python -B -X utf8 scripts/suggest.py examples/fixture app.c board.conf --feature adc --feature positioning
+python -B -X utf8 scripts/case_packs.py compose --case common-tick-wrap --case protocol-field-endpoints --out selected.json
+```
+
+第一条是只读示例。`root` 后传入 1 至 64 个项目相对路径，使用正斜杠。仅接受 UTF-8 的 `.c .h .cpp .hpp .ini .conf .cfg`，每个不超过 1 MiB。可在工程外用 `--out` 写新报告。只记录各已知标识首次命中的文件、行号和推荐 ID，不回传源码片段。可重复 `--feature` 声明要核对的标签；例中 `positioning` 未被识别，保留在 `unmatched_features`，退出 1。没有推荐也退出 1；输入错误退出 2。
+
+首版按标识词段匹配，识别 ADC、DMA、I2C、UART、SPI、PWM、GPIO、sleep、watchdog、queue、tick、motor、UVLO、MQTT、OTA、CAN、Modbus。排除常见注释、字符串和简单禁用配置，不解析条件编译、别名、链接结果或调用可达性。出现 `motor` 不代表产品支持所有模式。缺少标识不证明没有功能。先回查构建、入口和规格，再人工选取 ID 导入，保留不适用理由及无模板功能。第二条仅演示人工确认后的选择，不执行项目动作。
+
 ## 先确认来源，再展开输入
 
 复制[合成规格](../examples/vectors.json)，每条规则填唯一 `id`、`source`（实际规格章节）、`template`（仓内 ID）和 `method`。不要把示例数值当作产品指标。
