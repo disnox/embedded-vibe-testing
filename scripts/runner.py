@@ -4,7 +4,7 @@ Security & safety guarantees:
   - Executes ONLY commands explicitly registered in profile['adapters'] (never shell strings from logs).
   - Always executes cleanup on error or timeout and records cleanup receipts.
   - Emits structured Debug/Analysis handoff requests when cases declare observations/analysis.
-  - Persists checkpoint.json after every case for unattended pause/resume and writes schema-valid v2 results.json.
+  - Journals board dispatch before setup, then records the actual adapter receipts.
 """
 
 from __future__ import annotations
@@ -214,41 +214,39 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
     }
     timeout_s = float(spec.get("timeout_s", adapter.get("timeout_s", 30.0)))
 
-    # 1. Optional setup
+    # Format the cleanup command before the first side effect. An interruption
+    # during setup still takes the same cleanup path as an interrupted case.
+    ccmd = _format_cmd(adapter['cleanup'], ctx) if adapter.get('cleanup') else None
     setup_failed = None
-    if adapter.get("setup"):
-        scmd = _format_cmd(adapter["setup"], ctx)
-        src, sout, serr, stm = _run_subprocess(scmd, cwd=cwd, timeout_s=timeout_s)
-        ops.append(
-            {
-                "id": f"{cid}:setup",
-                "intent": f"Run setup for {cid}",
-                "state": "confirmed" if src == 0 and not stm else "failed",
-                "receipt": f"rc={src} timeout={stm}",
-            }
-        )
-        if src != 0 or stm:
-            setup_failed = f"setup failed (rc={src}, timeout={stm}): {(serr or sout).strip()[:200]}"
-
-    # 2. Execute + guaranteed cleanup
+    scmd = _format_cmd(adapter['setup'], ctx) if adapter.get('setup') else None
+    cmd = _format_cmd(adapter['command'], ctx)
     t0 = time.monotonic()
     rc, stdout, stderr, timed_out = 1, "", "", False
     cleanup_info = {"status": "not_needed"}
     try:
+        if scmd:
+            src, sout, serr, stm = _run_subprocess(scmd, cwd=cwd, timeout_s=timeout_s)
+            ops.append(dict(id=f'{cid}:setup', intent=f'Run setup for {cid}',
+                            state='confirmed' if src == 0 and not stm else 'failed',
+                            receipt=f'rc={src} timeout={stm}'))
+            if src != 0 or stm:
+                setup_failed = f'setup failed (rc={src}, timeout={stm}): {(serr or sout).strip()[:200]}'
         if setup_failed is None:
-            cmd = _format_cmd(adapter["command"], ctx)
             rc, stdout, stderr, timed_out = _run_subprocess(cmd, cwd=cwd, timeout_s=timeout_s)
+            expected_exit = any(rule.get('kind') == 'exit_code' and rule.get('eq') == rc
+                                for rule in spec.get('criteria', []))
+            launch_error = rc == 127 and stderr.startswith('[runner] cannot launch adapter:')
+            board_error = exp['level'] == 'board' and (launch_error or (rc != 0 and not expected_exit))
             ops.append(
                 {
                     "id": f"{cid}:execute",
                     "intent": f"Execute case {cid} via authorized adapter {adapter_name}",
-                    "state": "confirmed" if not timed_out else "failed",
+                    "state": "failed" if timed_out or board_error else "confirmed",
                     "receipt": f"rc={rc} timeout={timed_out}",
                 }
             )
     finally:
-        if adapter.get("cleanup"):
-            ccmd = _format_cmd(adapter["cleanup"], ctx)
+        if ccmd:
             crc, cout, cerr, ctm = _run_subprocess(ccmd, cwd=cwd, timeout_s=min(timeout_s, 15.0))
             cleanup_ok = crc == 0 and not ctm
             cleanup_info = {
@@ -374,10 +372,69 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
     return case_result, ops
 
 
-def run_experiment(
+def check_board_checkpoint(exp: dict, plan: dict, checkpoint: dict, results: dict | None) -> None:
+    """Check the recorded queue and receipts. This does not attest a live board or grant permission."""
+    c.require(checkpoint.get('experiment_id') == exp['experiment_id'] and
+              isinstance(checkpoint.get('operations'), list), 'missing or foreign board checkpoint')
+    base = exp['baseline']
+    expected = base.get('firmware_sha256') or base['elf_sha256']
+    guard, code = c.check_resume(checkpoint, expected, checkpoint['owner'], checkpoint['revision'])
+    c.require(code == 0, f"board checkpoint: {guard['blockers']}")
+    order = list(c.indexed(plan['cases']))
+    capabilities = c.unique_strings(plan['profile']['capabilities'])
+    allowed = c.unique_strings(exp['allowed_observations']) if 'allowed_observations' in exp else None
+    for entry in plan['cases']:
+        spec = entry['definition']
+        eligible = spec['level'] == 'board' and c.unique_strings(spec['requires']) <= capabilities
+        c.require(entry['status'] == ('eligible' if eligible else 'blocked'), 'board case eligibility mismatch')
+        if allowed is not None and eligible:
+            c.require(set(spec['observations']) <= allowed, 'outside allowed_observations')
+    done, pending = checkpoint['completed_cases'], checkpoint['pending_cases']
+    c.require(isinstance(done, list) and isinstance(pending, list) and done + pending == order,
+              'board checkpoint queue differs from plan')
+    recorded = [] if results is None else [item['case_id'] for item in results['cases']
+                                           if item['status'] != 'not_run']
+    c.require(done == recorded, 'board checkpoint and results disagree; review before retry')
+    c.require(checkpoint['state'] in (('running', 'paused') if pending else ('completed',)),
+              'board checkpoint is blocked or inconsistent')
+    executed = {op['id'] for op in checkpoint['operations']}
+    c.require(not any(op.rpartition(':')[0] not in done for op in executed), 'unexpected operation for pending case')
+    if results is not None:
+        c.require(all(item['cleanup']['status'] != 'failed' for item in results['cases']),
+                  'board cleanup failed; review before retry')
+        for item in results['cases']:
+            if item['status'] not in ('not_run', 'blocked'):
+                c.require(item['case_id'] + ':execute' in executed, 'missing board execution receipt')
+            if item['cleanup']['status'] == 'confirmed':
+                c.require(item['case_id'] + ':cleanup' in executed, 'missing board cleanup receipt')
+
+
+def run_experiment(root: Path, *, adapters: dict, cwd: Path | None = None, stop_after: int | None = None,
+                   resume_identity: tuple[str, str, int] | None = None) -> dict:
+    """Serialize writers of one experiment; target exclusivity is still the project's responsibility."""
+    root = Path(root).resolve(strict=True)
+    lock = root / '.runner.lock'
+    try:
+        lease = lock.open('x')
+    except FileExistsError:
+        raise ValueError('experiment busy or interrupted; inspect writer and checkpoint') from None
+    try:
+        with lease:
+            if resume_identity is not None:
+                cp = c.load_json(c.local_file(root, 'checkpoint.json'))
+                guard, code = c.check_resume(cp, *resume_identity)
+                c.require(not code, f"checkpoint changed before resume: {guard['blockers']}")
+            return _run_locked(root, adapters=adapters, cwd=cwd, stop_after=stop_after,
+                               resuming=resume_identity is not None)
+    finally:
+        lock.unlink()
+
+
+def _run_locked(
     root: Path,
     *,
     adapters: dict,
+    resuming: bool,
     cwd: Path | None = None,
     stop_after: int | None = None,
 ) -> dict:
@@ -386,6 +443,8 @@ def run_experiment(
     work_cwd = Path(cwd).resolve() if cwd else root
     exp = c.check_experiment_meta(c.load_json(c.local_file(root, "experiment.json")))
     plan = c.load_json(c.local_file(root, "plan.json"))
+    c.require(exp['kind'] == 'verification' and plan['profile']['level'] == exp['level'],
+              'experiment kind or profile level mismatch')
     plan_contract.check_plan_contract(plan, allowed_observations=exp.get('allowed_observations'))
     c.require(not plan.get("unresolved_parameters") and not plan.get("draft_cases")
               and not any(plan_contract.pending_template(entry['definition']) for entry in plan['cases']),
@@ -402,19 +461,31 @@ def run_experiment(
     findings = c.load_json(root / "findings.json") if (root / "findings.json").is_file() else None
 
     existing_results = {}
+    prev = None
     if (root / "results.json").is_file():
         c.verify_verification(root)
         prev = c.load_json(root / "results.json")
         for item in prev.get("cases", []):
             existing_results[item["case_id"]] = item
 
-    plan_by_id = {entry["case_id"]: entry for entry in plan["cases"]}
+    board = exp['level'] == 'board'
+    if board:
+        check_board_checkpoint(exp, plan, checkpoint, prev)
+        if checkpoint['pending_cases'] and (prev is not None or checkpoint['revision']):
+            c.require(resuming, 'use session resume with the current board checkpoint identity')
+    plan_by_id = c.indexed(plan['cases'])
     executed_this_call = 0
 
     for cid in list(checkpoint["pending_cases"]):
         if stop_after is not None and executed_this_call >= stop_after:
             break
         entry = plan_by_id[cid]
+        if board:
+            # Leave a durable pending marker if setup, execution, collection or cleanup is interrupted.
+            marker = dict(id=f'{cid}:dispatch', intent=f'Board case {cid}', state='pending', receipt=None)
+            checkpoint['revision'] += 1
+            c.save_json(root / 'checkpoint.json', dict(checkpoint, operations=checkpoint['operations'] + [marker]),
+                        overwrite=True)
         res, ops = _execute_single_case(root, exp, entry, adapters, work_cwd, findings)
         existing_results[cid] = res
         checkpoint["completed_cases"].append(cid)
@@ -423,8 +494,10 @@ def run_experiment(
         checkpoint["revision"] += 1
         executed_this_call += 1
         checkpoint["state"] = "paused" if checkpoint["pending_cases"] else "completed"
+        if board and any(op['state'] != 'confirmed' for op in ops):
+            checkpoint['state'] = 'blocked'
         c.save_json(root / "checkpoint.json", checkpoint, overwrite=True)
-        if res["cleanup"]["status"] == "failed":
+        if res['cleanup']['status'] == 'failed' or checkpoint['state'] == 'blocked':
             break
 
     # Assemble full results array in plan order (unexecuted pending cases marked not_run)

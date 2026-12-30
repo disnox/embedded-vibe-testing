@@ -29,7 +29,7 @@ def resume_experiment(
     guard, code = c.check_resume(checkpoint, baseline, owner, revision)
     if code != 0:
         return {"resumed": False, "guard": guard}, 1
-    results = runner.run_experiment(root, adapters=adapters, cwd=cwd)
+    results = runner.run_experiment(root, adapters=adapters, cwd=cwd, resume_identity=(baseline, owner, revision))
     return {"resumed": True, "guard": guard, "verdict": results["verdict"], "results": results}, int(
         results["verdict"] != "pass"
     )
@@ -49,7 +49,22 @@ def create_retest(
     exp = c.check_experiment_meta(c.load_json(c.local_file(orig, "experiment.json")))
     plan = c.load_json(c.local_file(orig, "plan.json"))
     results = c.load_json(c.local_file(orig, "results.json"))
-    checkpoint = c.load_json(orig / "checkpoint.json") if (orig / "checkpoint.json").is_file() else {}
+    checkpoint = c.load_json(c.local_file(orig, 'checkpoint.json')) if (orig / 'checkpoint.json').is_file() else {}
+
+    c.require(exp['level'] == plan['profile']['level'] == results['level'], 'retest level mismatch')
+    if exp['level'] == 'board':
+        c.require(not (orig / '.runner.lock').exists(), 'board experiment busy or interrupted')
+        c.verify_verification(orig)
+        runner.check_board_checkpoint(exp, plan, checkpoint, results)
+        c.require(checkpoint['state'] == 'completed' and not checkpoint['pending_cases'],
+                  'finish or reconcile the board experiment before retest')
+        c.require(new_baseline is None or new_baseline.get('board_id') == exp['baseline']['board_id'],
+                  'new board requires a separate experiment')
+        previous_budget, previous_used = checkpoint['retest_budget'], checkpoint['retest_used']
+        c.require(type(previous_used) is int and previous_used == exp.get('retest_attempt', 0) and
+                  type(previous_budget) is int and previous_budget >= 0, 'invalid board retest budget')
+        c.require(retest_budget is None or (type(retest_budget) is int and 0 <= retest_budget <= previous_budget),
+                  'cannot expand board retest budget')
 
     budget = retest_budget if retest_budget is not None else int(checkpoint.get("retest_budget", 2))
     used = int(checkpoint.get("retest_used", exp.get("retest_attempt", 0)))
