@@ -85,6 +85,7 @@ def _pass_gaps(root, case, result):
             gaps.append('incomplete coverage')
     rules = case['criteria']
     checks = c.indexed(result.get('criteria', []), 'id')
+    chunks = {}
     for rule in rules:
         recorded = checks.get(rule['id'], {})
         if recorded.get('status') != 'pass' or _key(recorded.get('criterion')) != _key(rule):
@@ -92,9 +93,16 @@ def _pass_gaps(root, case, result):
         elif rule.get('source') and rule['source'] not in evidence:
             gaps.append(f"untracked source {rule['source']}")
         else:
-            verdict, replay = evaluate.evaluate_criteria(root, [rule], exit_code=recorded.get('value'), case_id=cid)
+            verdict, replay = evaluate.evaluate_criteria(root, [rule], exit_code=recorded.get('value'), case_id=cid,
+                                                        chunk_evidence=chunks)
             if verdict != 'pass' or (rule.get('kind') == 'temporal' and _key(replay[0]) != _key(recorded)):
                 gaps.append(f"cannot reproduce {rule['id']}")
+    for path, digest in chunks.items():
+        if evidence.get(path, {}).get('sha256') != digest:
+            gaps.append(f'untracked chunk {path}')
+    if chunks and 'coverage' in result and 'raw_sha256' in coverage:
+        if coverage['raw_sha256'] != evidence.get(f'raw/{cid}/trace.json', {}).get('sha256'):
+            gaps.append('coverage must reference the chunk manifest')
     return gaps
 
 

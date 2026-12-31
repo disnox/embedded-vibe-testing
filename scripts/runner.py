@@ -336,7 +336,18 @@ def _execute_single_case(root: Path, exp: dict, entry: dict, adapters: dict, cwd
         crit_results = []
     else:
         criteria = spec.get("criteria") or [{"id": "exit-ok", "kind": "exit_code", "eq": 0}]
-        status, crit_results = ev.evaluate_criteria(root, criteria, exit_code=rc, case_id=cid)
+        chunks = {}
+        status, crit_results = ev.evaluate_criteria(root, criteria, exit_code=rc, case_id=cid, chunk_evidence=chunks)
+        if chunks and coverage_ref and 'raw_sha256' in cov and not any(
+                ref['path'] == f'raw/{cid}/trace.json' and ref['sha256'] == cov['raw_sha256']
+                for ref in evidence_refs):
+            gaps.append('coverage: expected chunk manifest digest')
+            coverage_ref = None
+        # Bind the bytes actually evaluated. The trace artifact already declares the observations.
+        for ref in evidence_refs:
+            if chunks.pop(ref['path'], ref['sha256']) != ref['sha256']:
+                gaps.append(f"changed artifact {ref['path']}")
+        evidence_refs.extend(dict(path=path, sha256=digest, observations=[]) for path, digest in chunks.items())
         failed_notes = [f"{r['id']}: {r.get('reason', r['status'])}" for r in crit_results if r["status"] != "pass"]
         actual = f"rc={rc}, criteria_pass={sum(r['status'] == 'pass' for r in crit_results)}/{len(crit_results)}"
         reason = "; ".join(failed_notes) if status != "pass" else None

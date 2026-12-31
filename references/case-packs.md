@@ -15,7 +15,7 @@
 | 通用功能面 | 代表用例 ID，均加 `common-` 前缀。完整清单用 `list --area` 查询 |
 |---|---|
 | 输入与数值 | `range` 上下限相邻值、`signed` 符号缩放、`invalid` 非法输入 |
-| 状态与事件 | `state-guard` 状态许可、`duplicate` 重复请求、`reentry` 连续更新 |
+| 状态与事件 | `state-guard` 状态许可、`duplicate` 重复请求、`reentry` 连续更新、[本轮结果与中止回退](result-origin.md) |
 | 时间与调度 | `timeout` 同拍超时、`tick-wrap` 计数回绕、`deadline` 截止时间 |
 | 并发与资源 | `queue-full` 满队列、`snapshot` 快照一致性、`resource-cycle` 资源回收 |
 | 启动与恢复 | `partial-init` 初始化失败回滚、`reset-safe` 复位输出安全 |

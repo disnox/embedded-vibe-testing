@@ -1,0 +1,7 @@
+[
+  {"kind":"temporal","id":"produce","source":"raw/origin/trace.json","clock":"slot","steps":[{"input":["start-9"]}],"expect":{"produced":9}},
+  {"kind":"temporal","id":"commit","source":"raw/origin/trace.json","clock":"slot","steps":[{"input":["start-9"]},{"input":["advance"]}],"expect":{"committed":9}},
+  {"kind":"temporal","id":"consume","source":"raw/origin/trace.json","clock":"slot","steps":[{"input":["start-9"]},{"input":["advance"]},{"input":["read"]}],"expect":{"used":9,"value":17,"fresh":true}},
+  {"kind":"temporal","id":"abort","source":"raw/origin/trace.json","clock":"slot","steps":[{"input":["cancel","error"]},{"input":["read"]}],"expect":{"success":false,"fresh":false}},
+  {"kind":"temporal","id":"recover","source":"raw/origin/trace.json","clock":"slot","steps":[{"input":["cancel","error"]},{"input":["read"]},{"input":["restart-10"]},{"input":["read"]}],"expect":{"used":10,"value":23,"fresh":true}}
+]

@@ -41,7 +41,36 @@ python -B -X utf8 examples/temporal/demo.py NEW_DIRECTORY
 }
 ```
 
-每段独立，最多合计 100000 拍。`tick` 是同一基准下的非负连续整数，不是报文序号或文件行号。不同轮次、设备或基线分实验。独立激励分段，段间不拼接。记录中断必须标 `partial`，不明标 `unverified`，不得拆段伪装成完整。覆盖未核实、段内断拍、错轮或缺少条件时，此规则不出通过结论。需要物理时长时，仍要单独核实 `window_s` 和覆盖文件。
+上面的单文件格式合计最多 100000 拍。`tick` 是同一基准下的非负连续整数，不是报文序号或文件行号。不同轮次、设备或基线分实验。独立激励分段，段间不拼接。记录中断必须标 `partial`，不明标 `unverified`，不得拆段伪装成完整。覆盖未核实、段内断拍、错轮或缺少条件时，此规则不出通过结论。需要物理时长时，仍要单独核实 `window_s` 和覆盖文件。
+
+## 长记录：分块落盘，不切断同一段
+
+超过 10 万拍时，判据、用例和 `source` 不变。让适配器把**同一轮的原始帧**依次写到 `raw/<用例ID>/chunks/0000.json`、`0001.json` 等，从 0 开始连续四位编号。每块沿用上面的单文件结构，只放一个非空段；保留 `experiment_id`、`case_id`、`clock` 和 `coverage_status`，与清单一致。不要复制上一块最后几拍。
+
+最后写 `raw/<用例ID>/trace.json` 清单。下面把两拍分成两块演示；摘要占位符要换成对应文件原始字节的 SHA-256 小写十六进制值，例如用 `contract_v2.save_json` 的返回值。路径从实验目录起算。
+
+```json
+{
+  "experiment_id": "E1", "case_id": "stream", "clock": "sample-slot",
+  "coverage_status": "covered", "format": "trace-chunks-v1", "total_ticks": 2,
+  "chunks": [
+    {"path": "raw/stream/chunks/0000.json", "segment": "run-1", "ticks": 1, "sha256": "<第一个文件的摘要>"},
+    {"path": "raw/stream/chunks/0001.json", "segment": "run-1", "ticks": 1, "sha256": "<第二个文件的摘要>"}
+  ]
+}
+```
+
+- 每块最多 10000 拍、4 MiB；每份清单最多 1024 块、1000000 拍。`total_ticks` 按预定采集量核实，不要用残留文件反推完整性。缺块、摘要或拍数不符、混用 `segments` 与 `chunks` 都不能通过。
+- 连续同名段跨块保留窗口，仍逐拍检查 `tick`。每个末拍只计一次。独立激励或复位后换新段名，旧段名不能再用。换段会清空窗口，即使拍号相邻也不会拼接。
+- 运行器把读到的块逐个登记在 `cases[].evidence` 中，观测仍由清单对应的 `artifacts` 声明。覆盖文件用 `raw_sha256` 关联这份轨迹时，填写 `trace.json` 清单的文件摘要，不能用单块代表整窗。发布时核对登记和摘要，重新读取原块并对照原报告。摘要用于检查文件是否改变，不证明采集源或派生算法可信。
+
+只读复查一个实验中的一条规则（单文件与清单均可）：
+
+```sh
+python -B -X utf8 scripts/temporal.py RULE.json --experiment EXP_DIR --case-id stream
+```
+
+工具按实验身份与规则读取轨迹，不执行适配器。退出码 0 表示这一条通过，1 表示失败或证据不足，2 表示参数或规则等错误。省略这两个选项仍只展开草案。此命令不核对发布范围、原始登记和历史结果，不能代替 `release.py`。
 
 ## 根据结果安排下一步
 

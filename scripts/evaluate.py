@@ -159,7 +159,7 @@ def assess_log(root: Path, rule: dict, *, exit_code: int | None = None) -> dict:
 
 
 def evaluate_criteria(root: Path, criteria: list[dict], *, exit_code: int | None = None,
-                      case_id: str | None = None) -> tuple[str, list[dict]]:
+                      case_id: str | None = None, chunk_evidence: dict | None = None) -> tuple[str, list[dict]]:
     cache: dict = {}
     evaluated = []
     for rule in criteria:
@@ -167,7 +167,7 @@ def evaluate_criteria(root: Path, criteria: list[dict], *, exit_code: int | None
         if kind == "coverage":
             res = assess_coverage(root, rule)
         elif kind == "temporal":
-            res = temporal.assess(root, rule, case_id)
+            res = temporal.assess(root, rule, case_id, chunk_evidence=chunk_evidence)
         elif kind in ("exit_code", "regex"):
             res = assess_log(root, rule, exit_code=exit_code)
         elif kind == "field":
