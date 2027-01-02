@@ -1,0 +1,50 @@
+# 测试规划、专项工具和项目目录
+
+命令相对 Skill 根执行，按任务选一项，不是默认执行顺序。设备和续跑边界见[连续测试](continuous.md)。
+
+## 选择和积累用例
+
+继续建设本 Skill 仓库时，先查看[建设方案与进度](../ROADMAP.md)，按未完成的验收项接续。日常项目测试不需要加载建设记录。
+
+- 新项目先从实际接口和功能清单确定测试范围，再读[用例包指南](case-packs.md)。先用 `python -B -X utf8 scripts/case_packs.py audit --pack common` 盘点，再用 `list --area 低功耗` 等选取适用主题。按功能叠加 `motor`、`power`、`iot`、`protocol` 等包。只展开命中的条目，逐项核实 `applies_to`。未找到模板的功能仍保留在范围清单。
+- 用户要求完善 Skill 仓库时，将跨产品复现方法写入通用包，依赖特定业务语义的用例写入对应领域包。提炼时去除私有工程名、命令、实测数据和设备身份。项目专属限值、适配器和验收证据留在项目内。
+- 导入产生待评审草案。保留 `template_source`，逐项落实 `pending_bindings` 后再绑定项目需求、判据、证据和环境。导入成功或环境匹配均不能计入验证通过数。
+
+## 从功能清单到发布
+
+接入旧能力时先测[当前请求的结果去向](result-origin.md)：从真实入口到本轮产生、提交和实际使用，另测失败或取消后旧值冒充成功。最小修复也要回归受影响的同类分支和对应端到端路径，不默认加入重新上电、复位对照等独立用例。涉及实时路径就单列功能、时限与采集覆盖；检查首末拍、切换、恢复和单次超期。短快照不能证明连续条件，大记录按[跨周期核验](temporal.md)分块复算。
+
+连续改版按[连续复测](continuous.md)核对前一轮终态和剩余范围。缺采样时说明缺口和影响；判据失败先保留反例，不自行切换为修改固件任务。
+
+1. 明确要求全量盘点或发布验收时读[用例演进与发布检查](release.md)。从实际入口、协议、配置、状态机和缺陷记录建立独立的功能清单。列出证据来源、适用机型、排除理由和待确认行为，保留没有用例的功能。
+2. 按失效假设选择能区分原因的最小复现和正常对照。镜像方向、边界相邻值、事件先后、连续重入、保护与恢复按影响选择。要求维护项目库时纳入具体激励、可观察结果和旧版失败证据。没有明确判据时保留缺口。
+3. 分开说明本次修复验证、应用回归和发布验收。给出候选版本、必测组合通过数、未跑/阻塞项、首轮失败与下一步。编译、烧录回读和 Host 通过分别说明各自事实。仅凭回归数量不能确认实板功能。
+4. 涉及偶发故障、连续更新、前后拍或“全过但仍出错”时，先按[跨周期核验](temporal.md)冻结交叉条件。核对必测、触达、通过和首个反例。区分激励未触达与观测不全，不从通过用例反推范围。
+5. 还不知道该测哪些组合时，从指定的普通 C 文件[查持久状态和漏测线索](source-review.md)。优先比较末拍输入相同、写入历史不同的路径，核对正反输出。明确区分源码候选、用例已声明和实际已触达。未解析文件、未绑定观测与不可达组合单列，不能靠删除候选提高比例。
+6. 已知缺口但不知道怎样触发时，先确认初态、可控输入、调度和每拍状态转移，再[生成最短补测序列](stimuli.md)。保留准备拍，分别报告模型内不可达、模型不全和步数不足。用独立参考重放，不能把规划路径当成采集证据。
+
+## 核心入口速查
+
+| 工程目标 | 脚本与命令 | 关键保障 |
+| --- | --- | --- |
+| [已有工程推荐用例](design-tools.md) | `python -B scripts/suggest.py ROOT app.c board.conf --feature adc` | 仅查指定文件；按行号确认实际入口，不能以关键词代替功能清单 |
+| [从 C 源码找补测组合](source-review.md) | `python -B -X utf8 scripts/source_risks.py ROOT app.c` | 可选 pycparser 3；只读查找状态写入和条件读取，项目确认后再与用例库比对 |
+| [按明确规格展开测试输入](design-tools.md) | `python -B scripts/vectors.py SPEC.json --out vectors.json` | 边界、决策表、可行取值对和状态路径；只输出草案 |
+| [跨周期覆盖与反例](temporal.md) | `python -B scripts/temporal.py examples/temporal/rule.json` | 先展开必测窗口；在项目用例内用同一判据核对连续轨迹 |
+| [按缺口安排输入](stimuli.md) | `python -B scripts/stimuli.py MODEL TARGET --out NEW.json` | 从初态准备到目标窗口，逐拍列出具体输入；只在确认的有限模型中求最短路径 |
+| [验证用例有效性](design-tools.md) | `python -B scripts/effectiveness.py RUNS.json` | 正常对照先通过，再统计变体检出与漏检，不能代替发布验收 |
+| 从需求生成测试方案、复用既有库并标出未决参数 | `python -B scripts/design.py REQ.json --out design.json` | 缺少阈值、单位或工况时输出 `unresolved_parameters` 并阻断直跑，绝不编造判据 |
+| 校验、检索、维护库与跨层拆计划 | `python -B scripts/test_library.py` 后接 `validate`、`list`、`plan`、`split-plan`、`match-profile`、`add-case` 或 `remove-case` | 删除仍被套件引用的用例默认拒绝；支持 Host/Sim/Board 一键按层拆分与能力匹配 |
+| 受控执行用例、留存回执与交接文件 | `python -B scripts/runner.py EXP_DIR --adapters adapters.json` | 仅执行 `adapters` 显式注册命令；失败/超时核实 `cleanup` 回执；`handoff/*_request.json` 只描述需求，结论看 v2 `results.json` |
+| 评估多轮波形回归或泛化判据 | `python -B scripts/regress.py EXP_DIR` / `evaluate.py` | 覆盖标量、JSON 字段（丢帧/抖动）、覆盖门禁、日志正则/退出码；消费 `findings.json` 输出补采建议 |
+| 断点续跑与异常复测链 | `python -B scripts/session.py` 后接 `resume`、`retest` 或 `chain` | 基线漂移或存在未知终态硬件操作时拒绝续跑；复测新建 `retest_of` 目录并永久保留首轮失败/证据不足记录 |
+| 多版本趋势 | `python -B scripts/matrix.py EXP1 EXP2 --requirements REQ.json --md matrix.md` | 按输入顺序比较构建，分层、分工况统计，保留同构建失败。趋势不能替代发布验收 |
+| 用例缺口与发布检查 | `python -B scripts/release.py SCOPE.json LIBRARY.json EXP1 EXP2 --md gaps.md` | 省略实验可先盘点。锁定基线、层次、工况、当前用例及证据，任一缺口均不放行 |
+
+## 测试目录约定
+
+| 路径（相对工程根） | 存放内容 | Git 管理 |
+| --- | --- | --- |
+| `tests/vibe/test-library.json` | 项目 v2 用例、设备配置和套件 | 随项目版本管理 |
+| `.test-artifacts/experiments/<实验ID>/` | `experiment.json`、`plan.json`、`checkpoint.json`、`raw/`、`analysis/`、`results.json`、`report.md` | 默认忽略 |
+| `docs/test-reports/` | 正式验收或发布摘要 | 按需提交 |
