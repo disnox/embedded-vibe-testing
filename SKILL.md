@@ -9,6 +9,10 @@ description: 通用嵌入式测试与发布验收。梳理应用功能、创建�
 
 跨 Skill 交接读取[统一交接约定](references/interop.md)，扩展测试方法与运行器读取[测试扩展边界](references/extensions.md)，多轮波形回归判据见[复测判据](references/regression.md)，库格式与目录树见[用例库格式](references/library-format.md)。
 
+## 先选验证范围
+
+默认按用户本轮目标走[定向复测](references/continuous.md)。单次下载校验不自动升级为启动、运动或整机验收。用户要快速实测时，先做能决定是否下板的必要检查，再跑授权范围内的最小有效工况；复用 Debug 已核实的同轮事实，不再索要停核、断电或授权回执。失联、输出未知或清理失败立即停止受影响的派发。
+
 ## 选择和积累用例
 
 继续建设本 Skill 仓库时，先查看[建设方案与进度](ROADMAP.md)，按未完成的验收项接续。日常项目测试不需要加载建设记录。
